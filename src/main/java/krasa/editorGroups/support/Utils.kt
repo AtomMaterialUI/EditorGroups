@@ -24,7 +24,6 @@ import java.awt.Component
 import java.io.File
 import java.io.IOException
 import java.util.*
-import java.util.concurrent.ExecutionException
 import javax.swing.Icon
 
 const val EDITOR_GROUP_TAB_MENU: String = "krasa.editorGroups.EditorGroupsTabPopupMenu"
@@ -95,19 +94,9 @@ fun getFileIcon(path: String?, project: Project?): Icon {
  * @return
  */
 fun getFileByPath(path: String, currentFile: VirtualFile?): VirtualFile? {
-  if (ApplicationManager.getApplication().isDispatchThread) {
-    return findFileByPath(path, currentFile, refresh = false)
-  }
-
-  try {
-    return ApplicationManager.getApplication().executeOnPooledThread<VirtualFile?> {
-      findFileByPath(path, currentFile, refresh = true)
-    }.get()
-  } catch (e: ExecutionException) {
-    throw RuntimeException(e)
-  } catch (e: InterruptedException) {
-    throw RuntimeException(e)
-  }
+  // A synchronous VFS refresh is forbidden under read access (which includes the EDT)
+  val refresh = !ApplicationManager.getApplication().isReadAccessAllowed
+  return findFileByPath(path, currentFile, refresh)
 }
 
 private fun findFileByPath(path: String, currentFile: VirtualFile?, refresh: Boolean): VirtualFile? {
