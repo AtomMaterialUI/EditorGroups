@@ -1,8 +1,8 @@
 package krasa.editorGroups.actions
 
 import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
-import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.ui.JBColor
 import com.intellij.ui.scale.JBUIScale
 import com.intellij.util.ui.UIUtil
@@ -11,8 +11,9 @@ import krasa.editorGroups.EditorGroupManager
 import java.awt.*
 import javax.swing.Icon
 
-class GroupLinksCountAction : DumbAwareAction() {
-  override fun isDumbAware(): Boolean = false
+class GroupLinksCountAction : AnAction() {
+  private var lastCount = -1
+  private var lastIcon: Icon? = null
 
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -23,7 +24,12 @@ class GroupLinksCountAction : DumbAwareAction() {
     val currentGroup = EditorGroupManager.getInstance(project).lastGroup
     val count = currentGroup.size(project)
 
-    e.presentation.icon = CompositeIcon(count)
+    // Only rebuild the icon when the count changes
+    val icon = lastIcon?.takeIf { count == lastCount } ?: CompositeIcon(count).also {
+      lastCount = count
+      lastIcon = it
+    }
+    e.presentation.icon = icon
     e.presentation.text = count.toString()
   }
 

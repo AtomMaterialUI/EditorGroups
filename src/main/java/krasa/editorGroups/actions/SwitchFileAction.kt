@@ -12,6 +12,7 @@ import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.ListPopup
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.popup.PopupFactoryImpl
 import com.intellij.ui.popup.list.ListPopupImpl
 import com.intellij.util.BitUtil
@@ -22,6 +23,7 @@ import krasa.editorGroups.model.Link
 import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.Notifications.showWarning
 import krasa.editorGroups.support.Splitters
+import krasa.editorGroups.support.getFileIcon
 import krasa.editorGroups.support.UniqueTabNameBuilder
 import java.awt.event.ActionEvent
 import java.awt.event.InputEvent
@@ -167,8 +169,10 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
   }
 
   private fun newAction(project: Project, panel: EditorGroupPanel, currentFile: String?, link: Link, text: String?): OpenFileAction {
+    val virtualFile = link.virtualFile
     val action = OpenFileAction(
       link = link,
+      virtualFile = virtualFile,
       project = project,
       panel = panel,
       text = text
@@ -186,11 +190,11 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
 
   private class OpenFileAction(
     private val link: Link,
+    private val virtualFile: VirtualFile?,
     private val project: Project,
     private val panel: EditorGroupPanel,
     text: String?
-  ) : DumbAwareAction(text, link.path, link.fileIcon) {
-    private val virtualFile = link.virtualFile
+  ) : DumbAwareAction(text, link.path, link.icon ?: getFileIcon(virtualFile, project)) {
 
     init {
       templatePresentation.isEnabled = virtualFile != null && virtualFile.exists()

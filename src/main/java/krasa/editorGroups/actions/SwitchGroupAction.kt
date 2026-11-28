@@ -172,7 +172,7 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
 
       defaultActionGroup.run {
         add(Separator(message("separator.settings")))
-        add(ActionManager.getInstance().getAction(TogglePanelVisibilityAction.ID))
+        add(ActionManager.getInstance().getAction(ViewPanelToggleAction.ID))
         add(ActionManager.getInstance().getAction(OpenConfigurationAction.ID))
       }
     } catch (e: IndexNotReadyException) {
@@ -419,19 +419,12 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
         .asSequence()
         .filterNot { alreadyDisplayed.contains(it.regexGroupModel.myRegex) }
         .forEach { group ->
-          val regexGroup = RegexGroupProvider.getInstance(project).getRegexGroup(
-            group = group,
-            project = project,
-            currentFile = null
-          )
-          // if (regexGroup.isEmpty) return@forEach
-
           targetGroup.add(
             createAction(
               displayedGroup = displayedGroup,
               targetGroup = group,
               project = project,
-              actionHandler = otherRegexGroupHandler(project, regexGroup)
+              actionHandler = otherRegexGroupHandler(project)
             )
           )
         }
@@ -445,8 +438,16 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
     }
   }
 
-  private fun otherRegexGroupHandler(project: Project, regexGroup: RegexGroup) = object : Handler() {
+  // The group's files are only resolved once the user picks it, not when the popup is built
+  private fun otherRegexGroupHandler(project: Project) = object : Handler() {
     override fun run(editorGroup: EditorGroup) {
+      val regexGroup = (editorGroup as? RegexGroup)?.let {
+        RegexGroupProvider.getInstance(project).getRegexGroup(
+          group = it,
+          project = project,
+          currentFile = null
+        )
+      } ?: editorGroup
       otherGroupHandler(project).run(regexGroup)
     }
   }
