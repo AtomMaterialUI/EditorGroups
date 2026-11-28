@@ -37,7 +37,7 @@ object EditorGroupFileListProvider {
       FileEntry(
         link,
         namesByPath[link] ?: link.name,
-        getFileIcon(link.virtualFile?.path, project)
+        getFileIcon(link.virtualFile, project)
       )
     }
   }
