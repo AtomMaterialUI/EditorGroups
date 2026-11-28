@@ -2,6 +2,7 @@ package krasa.editorGroups.services
 
 import com.intellij.ide.bookmark.BookmarksManager
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -35,7 +36,7 @@ class ExternalGroupProvider(private val project: Project) {
     val bookmarkGroups = this.bookmarkGroups
       .filter { it.containsLink(project, currentFile) }
 
-    thisLogger().debug("findGroups ${System.currentTimeMillis() - start}ms") // NON-NLS
+    thisLogger().debug { "findGroups ${System.currentTimeMillis() - start}ms" } // NON-NLS
 
     return bookmarkGroups
   }

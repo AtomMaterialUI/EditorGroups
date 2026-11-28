@@ -1,7 +1,8 @@
 package krasa.editorGroups.services
 
 import com.intellij.openapi.components.Service
-import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.openapi.diagnostic.debug
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectCoreUtil
@@ -13,7 +14,6 @@ import krasa.editorGroups.model.*
 import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.Notifications.notifyTooManyFiles
 import krasa.editorGroups.support.RegexFileResolver
-import krasa.editorGroups.support.VirtualFileComparator
 import krasa.editorGroups.support.getNameWithoutTypeAndExt
 import krasa.editorGroups.support.isJarOrZip
 
@@ -45,60 +45,11 @@ class AutoGroupProvider(private val project: Project) {
    */
   fun getSameNameGroup(currentFile: VirtualFile): EditorGroup {
     val nameWithoutExtension = currentFile.nameWithoutExtension
-    val start = System.currentTimeMillis()
-    val paths = mutableListOf<VirtualFile>()
 
-    runCatching {
-      // Get related files
-      FileNameIndexService.instance.getVirtualFilesByName(
-        nameWithoutExtension,
-        true,
-        GlobalSearchScope.projectScope(project)
-      ).toMutableList()
-    }
-      .onSuccess { virtualFilesByName ->
-        thisLogger().debug("<getVirtualFilesByName=$virtualFilesByName") // NON-NLS
-
-        val groupSizeLimitInt = EditorGroupsSettings.instance.groupSizeLimit
-        val size = virtualFilesByName.size
-
-        // collect all files, within the limit
-        for (file in virtualFilesByName) {
-          if (shouldSkipFile(file)) continue
-
-          if (paths.size == groupSizeLimitInt) {
-            notifyTooManyFiles()
-            thisLogger().warn("<getSameNameGroup: too many results for $nameWithoutExtension = $size") // NON-NLS
-            break
-          }
-
-          paths.add(file)
-        }
-
-        // Add the current file
-        if (currentFile !in paths) paths.add(0, currentFile)
-
-        paths.sortedWith(VirtualFileComparator)
-      }.onFailure { e ->
-        when (e) {
-          is ProcessCanceledException -> throw e
-          else                        -> thisLogger().error(e)
-        }
-
-        val vf = LightVirtualFile(INDEXING)
-        vf.isValid = false
-
-        paths.add(vf)
-      }
-
-    val duration = System.currentTimeMillis() - start
-    if (duration > DURATION) thisLogger().warn("getSameNameGroup took ${duration}ms for '$nameWithoutExtension', results: ${paths.size}") // NON-NLS
-
-    thisLogger().debug("getSameNameGroup ${duration}ms for '$nameWithoutExtension', results: ${paths.size}") // NON-NLS
-
+    val links = collectFilesByName(nameWithoutExtension, currentFile)
     return SameNameGroup(
       fileNameWithoutExtension = nameWithoutExtension,
-      links = Link.fromVirtualFiles(paths, project),
+      links = Link.fromVirtualFiles(links, project),
       project = project
     )
   }
@@ -106,67 +57,73 @@ class AutoGroupProvider(private val project: Project) {
   /**
    * Retrieves a group of files that have the same feature as the given file.
    *
-   * @param currentFile The file for which the same-name group is being retrieved.
+   * @param currentFile The file for which the same-feature group is being retrieved.
    * @return An instance of [EditorGroup] containing the files with the same feature.
    */
   fun getSameFeatureGroup(currentFile: VirtualFile): EditorGroup {
     val nameWithoutExtension = getNameWithoutTypeAndExt(currentFile.name).toString()
+
+    val links = collectFilesByName(nameWithoutExtension, currentFile)
+    return SameFeatureGroup(
+      fileNameWithoutExtension = nameWithoutExtension,
+      links = Link.fromVirtualFiles(links, project),
+      project = project
+    )
+  }
+
+  /**
+   * Collects the project files named [name] (up to the group size limit), always including [currentFile].
+   *
+   * While indexing, returns an invalid placeholder file instead.
+   */
+  private fun collectFilesByName(name: String, currentFile: VirtualFile): List<VirtualFile> {
     val start = System.currentTimeMillis()
     val paths = mutableListOf<VirtualFile>()
 
-    runCatching {
-      // Get related files
-      FileNameIndexService.instance.getVirtualFilesByName(
-        nameWithoutExtension,
+    try {
+      val filesByName = FileNameIndexService.instance.getVirtualFilesByName(
+        name,
         true,
         GlobalSearchScope.projectScope(project)
-      ).toMutableList()
-    }
-      .onSuccess { virtualFilesByName ->
-        thisLogger().debug("<getVirtualFilesByName=$virtualFilesByName") // NON-NLS
+      )
+      LOG.debug { "<getVirtualFilesByName=$filesByName" } // NON-NLS
 
-        val groupSizeLimitInt = EditorGroupsSettings.instance.groupSizeLimit
-        val size = virtualFilesByName.size
+      val groupSizeLimit = EditorGroupsSettings.instance.groupSizeLimit
 
-        // collect all files, within the limit
-        for (file in virtualFilesByName) {
-          if (shouldSkipFile(file)) continue
+      // collect all files, within the limit
+      for (file in filesByName) {
+        if (shouldSkipFile(file)) continue
 
-          if (paths.size == groupSizeLimitInt) {
-            notifyTooManyFiles()
-            thisLogger().warn("<getSameNameGroup: too many results for $nameWithoutExtension = $size") // NON-NLS
-            break
-          }
-
-          paths.add(file)
+        if (paths.size == groupSizeLimit) {
+          notifyTooManyFiles()
+          LOG.warn("<collectFilesByName: too many results for $name = ${filesByName.size}") // NON-NLS
+          break
         }
 
-        // Add the current file
-        if (currentFile !in paths) paths.add(0, currentFile)
-
-        paths.sortedWith(VirtualFileComparator)
-      }.onFailure { e ->
-        when (e) {
-          is ProcessCanceledException -> throw e
-          else                        -> thisLogger().error(e)
-        }
-
-        val vf = LightVirtualFile(INDEXING)
-        vf.isValid = false
-
-        paths.add(vf)
+        paths.add(file)
       }
 
+      // Add the current file
+      if (currentFile !in paths) paths.add(0, currentFile)
+    } catch (e: ProcessCanceledException) {
+      throw e
+    } catch (e: Exception) {
+      LOG.error(e)
+
+      val vf = LightVirtualFile(INDEXING)
+      vf.isValid = false
+
+      paths.add(vf)
+    }
+
     val duration = System.currentTimeMillis() - start
-    if (duration > DURATION) thisLogger().warn("getSameNameGroup took ${duration}ms for '$nameWithoutExtension', results: ${paths.size}") // NON-NLS
+    if (duration > DURATION) {
+      LOG.warn("collectFilesByName took ${duration}ms for '$name', results: ${paths.size}")
+    } // NON-NLS
 
-    thisLogger().debug("getSameNameGroup ${duration}ms for '$nameWithoutExtension', results: ${paths.size}") // NON-NLS
+    LOG.debug { "collectFilesByName ${duration}ms for '$name', results: ${paths.size}" } // NON-NLS
 
-    return SameFeatureGroup(
-      fileNameWithoutExtension = nameWithoutExtension,
-      links = Link.fromVirtualFiles(paths, project),
-      project = project
-    )
+    return paths
   }
 
   private fun shouldSkipFile(virtualFile: VirtualFile): Boolean = when {
@@ -177,6 +134,8 @@ class AutoGroupProvider(private val project: Project) {
   }
 
   companion object {
+    private val LOG = logger<AutoGroupProvider>()
+
     const val INDEXING: String = "Indexing..."
     const val DURATION: Long = 500
 

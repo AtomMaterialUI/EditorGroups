@@ -1,6 +1,7 @@
 package krasa.editorGroups.services
 
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -13,7 +14,7 @@ import krasa.editorGroups.support.RegexFileResolver
 @Service(Service.Level.PROJECT)
 class RegexGroupProvider {
   fun findFirstMatchingRegexGroup(file: VirtualFile): EditorGroup {
-    thisLogger().debug("<findFirstMatchingRegexGroup: $file") // NON-NLS
+    thisLogger().debug { "<findFirstMatchingRegexGroup: $file" } // NON-NLS
 
     val start = System.currentTimeMillis()
     val fileName = file.name
@@ -22,19 +23,19 @@ class RegexGroupProvider {
       else -> RegexGroup(matching, file.parent, fileName)
     }
 
-    thisLogger().debug("<findFirstMatchingRegexGroup: result=$result in ${System.currentTimeMillis() - start}ms") // NON-NLS
+    thisLogger().debug { "<findFirstMatchingRegexGroup: result=$result in ${System.currentTimeMillis() - start}ms" } // NON-NLS
 
     return result
   }
 
   fun findMatchingRegexGroups(file: VirtualFile): List<RegexGroup> {
-    thisLogger().debug("findMatchingRegexGroups: $file") // NON-NLS
+    thisLogger().debug { "findMatchingRegexGroups: $file" } // NON-NLS
 
     val start = System.currentTimeMillis()
     val fileName = file.name
     val matching: List<RegexGroupModel> = RegexGroupsSettings.instance.getAllRegexGroupModels().findMatching(fileName)
 
-    thisLogger().debug("findMatchingRegexGroups: ${System.currentTimeMillis() - start}ms") // NON-NLS
+    thisLogger().debug { "findMatchingRegexGroups: ${System.currentTimeMillis() - start}ms" } // NON-NLS
 
     return toRegexGroup(file, fileName, matching)
   }
