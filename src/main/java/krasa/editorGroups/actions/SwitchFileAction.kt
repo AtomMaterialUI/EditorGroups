@@ -76,25 +76,30 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
 
   private fun registerActions(popup: ListPopupImpl) = popup.run {
     // ctrl + click = open in new tab
-    registerAction("newTab", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), customAction(this))
+    registerAction("newTab", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), customAction(this, InputEvent.CTRL_DOWN_MASK))
     // shift + enter = open in new window
-    registerAction("newWindow", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK), customAction(this))
+    registerAction("newWindow", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK), customAction(this, InputEvent.SHIFT_DOWN_MASK))
     // alt + enter = open in right splitter
-    registerAction("verticalSplit", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.ALT_DOWN_MASK), customAction(this))
+    registerAction("verticalSplit", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.ALT_DOWN_MASK), customAction(this, InputEvent.ALT_DOWN_MASK))
     // ctrl + alt + enter = open in bottom splitter
-    registerAction(
-      "horizontalSplit",
-      KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK or InputEvent.ALT_DOWN_MASK),
-      customAction(this)
-    )
+    val horizontalModifiers = InputEvent.SHIFT_DOWN_MASK or InputEvent.ALT_DOWN_MASK
+    registerAction("horizontalSplit", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, horizontalModifiers), customAction(this, horizontalModifiers))
   }
 
-  private fun customAction(popup: ListPopupImpl): AbstractAction = object : AbstractAction() {
+  // The Swing ActionEvent source is the popup component, not an InputEvent, so the modifiers are passed explicitly
+  private fun customAction(popup: ListPopupImpl, modifiersEx: Int): AbstractAction = object : AbstractAction() {
     override fun actionPerformed(e: ActionEvent) {
       val list = popup.list
       val selectedValue = list.getSelectedValue() as? PopupFactoryImpl.ActionItem
       val myTemplatePresentation = templatePresentation.clone()
-      val inputEvent = e.source as InputEvent
+      val inputEvent = KeyEvent(
+        popup.list,
+        KeyEvent.KEY_PRESSED,
+        System.currentTimeMillis(),
+        modifiersEx,
+        KeyEvent.VK_ENTER,
+        KeyEvent.CHAR_UNDEFINED
+      )
 
       if (selectedValue != null) {
         val action = selectedValue.action
@@ -103,8 +108,8 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
           myTemplatePresentation,
           myActionPlace ?: ActionPlaces.POPUP,
           ActionUiKind.NONE,
-          null,
-          inputEvent.modifiersEx,
+          inputEvent,
+          modifiersEx,
           ActionManager.getInstance()
         )
 
