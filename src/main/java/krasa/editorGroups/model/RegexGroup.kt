@@ -69,7 +69,7 @@ class RegexGroup(
   override fun switchTitle(project: Project): String? {
     val doShowSize = EditorGroupsSettings.instance.isShowSize
     val size = size(project)
-    val nameForUI = "[$name] - $pattern"
+    val nameForUI = "[$name]"
 
     return when {
       doShowSize -> "$nameForUI ($size)"
