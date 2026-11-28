@@ -66,7 +66,6 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
       val data = dataContext.getData(PlatformDataKeys.FILE_EDITOR) ?: FileEditorManager.getInstance(project).selectedEditor
       var editorGroupPanel: EditorGroupPanel? = null
       var displayedGroup = EditorGroup.EMPTY
-      var currentFileGroups = emptyList<EditorGroup>()
       val tempGroup = DefaultActionGroup()
       var file: VirtualFile? = null
       var regexGroups = emptyList<RegexGroup>()
@@ -128,7 +127,7 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
           )
 
           // Current file custom groups
-          currentFileGroups = fillCurrentFileGroups(
+          fillCurrentFileGroups(
             project = project,
             targetGroup = tempGroup,
             panel = editorGroupPanel,
@@ -150,12 +149,6 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
         panel = editorGroupPanel,
         displayedGroup = displayedGroup,
         file = file
-      )
-      fillOtherIndexedGroups(
-        targetGroup = tempGroup,
-        currentGroups = currentFileGroups,
-        displayedGroup = displayedGroup,
-        project = project
       )
       fillGlobalRegexGroups(
         targetGroup = tempGroup,
@@ -400,49 +393,6 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
     }
 
     return regexGroups
-  }
-
-  /**
-   * Fills the provided action group with actions for all editor groups that are indexed but not currently displayed.
-   *
-   * @param targetGroup The action group to fill with actions.
-   * @param currentGroups A list of editor groups that are currently displayed.
-   * @param displayedGroup The editor group that is currently being displayed.
-   * @param project The current project.
-   */
-  private fun fillOtherIndexedGroups(
-    targetGroup: DefaultActionGroup,
-    currentGroups: List<EditorGroup>,
-    displayedGroup: EditorGroup,
-    project: Project
-  ) {
-    val manager = EditorGroupManager.getInstance(project)
-    val currentGroupSet = currentGroups.toSet()
-    val indexingAction: AnAction = object : AnAction(message("action.indexing.text")) {
-      override fun actionPerformed(anActionEvent: AnActionEvent) = Unit
-    }
-
-    targetGroup.add(Separator(message("separator.other.groups")))
-
-    runCatching { manager.allIndexedGroups }
-      .onSuccess { allGroups ->
-        allGroups
-          .filterNot { g -> currentGroupSet.contains(g) }
-          .forEach { g ->
-            targetGroup.add(
-              createAction(
-                displayedGroup = displayedGroup,
-                targetGroup = g,
-                project = project,
-                actionHandler = otherGroupHandler(project)
-              )
-            )
-          }
-      }
-      .onFailure { _ ->
-        indexingAction.templatePresentation.isEnabled = false
-        targetGroup.add(indexingAction)
-      }
   }
 
   /**

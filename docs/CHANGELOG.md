@@ -8,6 +8,8 @@
 
 ### Removals
 
+- Removed the dead custom `@group.*` file index, the Reindex actions (`ctrl alt F3`) and related notifications
+
 ### Other
 
 ## 5.1.0

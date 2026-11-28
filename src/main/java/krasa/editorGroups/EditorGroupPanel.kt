@@ -1001,25 +1001,6 @@ class EditorGroupPanel(
     return visible
   }
 
-  /** Refresh once indexing is done. */
-  fun onIndexingDone(ownerPath: String, group: EditorGroupIndexValue) {
-    // If we are in the middle of a refresh, do nothing
-    if (atomicRefreshRequest.get() != null) return
-
-    // If there is no displayed group, means that the init is not done yet
-    if (displayedGroup == null) return
-
-    // If the provided group is the same as the displayed group, no need to do nothing
-    if (displayedGroup == group) return
-
-    // If the current displayed group doesn't include the provided path, no need to refresh
-    if (!(displayedGroup ?: return).isOwner(ownerPath)) return
-
-    thisLogger().debug("onIndexingDone ownerPath = [$ownerPath], group = [$group]") // NON-NLS
-    // concurrency is a bitch, do not alter data
-    refreshPane(refresh = false, newGroup = null)
-  }
-
   /** Return the displayed group. */
   fun getDisplayedGroupOrEmpty(): EditorGroup = displayedGroup ?: EditorGroup.EMPTY
 

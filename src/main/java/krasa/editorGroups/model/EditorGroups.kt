@@ -2,7 +2,6 @@ package krasa.editorGroups.model
 
 import com.intellij.openapi.project.Project
 import krasa.editorGroups.icons.EditorGroupsIcons
-import krasa.editorGroups.index.IndexCache
 import krasa.editorGroups.messages.EditorGroupsBundle.message
 import java.util.concurrent.ConcurrentHashMap
 import javax.swing.Icon
@@ -10,10 +9,6 @@ import javax.swing.Icon
 class EditorGroups : EditorGroup, GroupsHolder {
 
   private val groupsMap: MutableMap<String, EditorGroup> = ConcurrentHashMap()
-  var last: String? = null
-
-  val all: Collection<EditorGroup>
-    get() = groupsMap.values
 
   override val id: String
     get() = ID
@@ -74,32 +69,7 @@ class EditorGroups : EditorGroup, GroupsHolder {
 
   override fun isOwner(ownerPath: String): Boolean = false
 
-  fun validate(indexCache: IndexCache) {
-    var iterator = groupsMap.values.iterator()
-    while (iterator.hasNext()) {
-      val next = iterator.next()
-      indexCache.validate(next)
-    }
-    // IndexCache.validate accesses index which can triggers indexing which updates this map, removing it in one cycle would remove a key
-    // with new valid value
-    iterator = groupsMap.values.iterator()
-    while (iterator.hasNext()) {
-      val next = iterator.next()
-      if (next.isInvalid) {
-        iterator.remove()
-      }
-    }
-  }
-
-  fun first(): EditorGroup = groupsMap.values.iterator().next()
-
-  fun getById(id: String): EditorGroup = groupsMap[id] ?: EMPTY
-
-  fun ownerOrLast(currentFilePath: String?): EditorGroup = groupsMap.values.firstOrNull {
-    it.isOwner(currentFilePath!!)
-  } ?: EMPTY
-
-  override fun toString(): String = "EditorGroups{map=$groupsMap, last='$last'}"
+  override fun toString(): String = "EditorGroups{map=$groupsMap}"
 
   companion object {
     const val ID: String = "EDITOR_GROUPS"
