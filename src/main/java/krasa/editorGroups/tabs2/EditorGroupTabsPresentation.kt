@@ -6,11 +6,11 @@ import java.awt.Insets
 interface EditorGroupTabsPresentation {
   val tabsPosition: EditorGroupsTabsPosition?
 
-  fun setUiDecorator(decorator: TabUiDecorator?): EditorGroupTabsPresentation?
+  fun setUiDecorator(decorator: TabUiDecorator?): EditorGroupTabsPresentation
 
-  fun setInnerInsets(innerInsets: Insets): EditorGroupTabsPresentation?
+  fun setInnerInsets(innerInsets: Insets): EditorGroupTabsPresentation
 
   fun setTabsPosition(position: EditorGroupsTabsPosition): EditorGroupTabsPresentation
 
-  fun setFirstTabOffset(offset: Int): EditorGroupTabsPresentation?
+  fun setFirstTabOffset(offset: Int): EditorGroupTabsPresentation
 }

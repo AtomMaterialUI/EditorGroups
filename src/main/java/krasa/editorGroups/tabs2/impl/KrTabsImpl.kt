@@ -68,7 +68,7 @@ open class KrTabsImpl(
   private var project: Project?,
   private val parentDisposable: Disposable,
 ) : JComponent(),
-  EditorGroupsTabsEx,
+  EditorGroupsTabsBase,
   PropertyChangeListener,
   UiDataProvider,
   PopupMenuListener,
@@ -236,7 +236,7 @@ open class KrTabsImpl(
     get() = -tabBorder.thickness
 
   // is empty visible
-  override val isEmptyVisible: Boolean
+  val isEmptyVisible: Boolean
     get() = visibleTabInfos.isEmpty()
 
   val entryPointPreferredSize: Dimension
@@ -932,7 +932,7 @@ open class KrTabsImpl(
   override fun addTab(info: EditorGroupTabInfo, index: Int): EditorGroupTabInfo = addTab(info = info, index = index, fireEvents = true)
 
   /** Add a tab silently at the given index (e.g. do not fire events) */
-  override fun addTabSilently(info: EditorGroupTabInfo, index: Int): EditorGroupTabInfo =
+  fun addTabSilently(info: EditorGroupTabInfo, index: Int): EditorGroupTabInfo =
     addTab(info = info, index = index, fireEvents = false)
 
   /**
@@ -1358,7 +1358,7 @@ open class KrTabsImpl(
   }
 
   /** Returns the tab to select after removal. */
-  override fun getToSelectOnRemoveOf(info: EditorGroupTabInfo): EditorGroupTabInfo? {
+  fun getToSelectOnRemoveOf(info: EditorGroupTabInfo): EditorGroupTabInfo? {
     if (!visibleTabInfos.contains(info) || mySelectedInfo != info || visibleTabInfos.size == 1) return null
 
     val index = visibleTabInfos.indexOf(info)
@@ -2018,7 +2018,7 @@ open class KrTabsImpl(
   }
 
   /** Sorts the tabs using the provided comparator. */
-  override fun sortTabs(comparator: Comparator<EditorGroupTabInfo>) {
+  fun sortTabs(comparator: Comparator<EditorGroupTabInfo>) {
     visibleTabInfos.sortWith(comparator)
     resetTabsCache()
     relayout(forced = true, layoutNow = false)
