@@ -41,6 +41,7 @@ class FileNameIndexService {
 
   companion object {
     @JvmStatic
-    val instance: FileNameIndexService by lazy { service() }
+    val instance: FileNameIndexService
+      get() = service()
   }
 }
