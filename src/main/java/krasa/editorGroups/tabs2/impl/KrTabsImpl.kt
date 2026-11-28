@@ -90,6 +90,13 @@ open class KrTabsImpl(
 
   // TODO correct to selectedInfo
   var mySelectedInfo: EditorGroupTabInfo? = null
+    set(value) {
+      field = value
+      isSelectedVisible = null
+    }
+
+  // Cached "mySelectedInfo is in visibleTabInfos", reset whenever either of them changes
+  private var isSelectedVisible: Boolean? = null
 
   // The more tabs toolbar
   var moreToolbar: ActionToolbar? = null
@@ -300,9 +307,9 @@ open class KrTabsImpl(
   override val selectedInfo: EditorGroupTabInfo?
     get() = when {
       oldSelection != null                     -> oldSelection
-      mySelectedInfo == null                   -> visibleTabInfos.firstOrNull()
-      visibleTabInfos.contains(mySelectedInfo) -> mySelectedInfo
-      else                                     -> null
+      mySelectedInfo == null -> visibleTabInfos.firstOrNull()
+      isSelectedVisible ?: visibleTabInfos.contains(mySelectedInfo).also { isSelectedVisible = it } -> mySelectedInfo
+      else                   -> null
     }
 
   var position: EditorGroupsTabsPosition = EditorGroupsTabsPosition.TOP
@@ -560,6 +567,7 @@ open class KrTabsImpl(
   @RequiresEdt
   fun resetTabsCache() {
     allTabs = null
+    isSelectedVisible = null
   }
 
   /**
