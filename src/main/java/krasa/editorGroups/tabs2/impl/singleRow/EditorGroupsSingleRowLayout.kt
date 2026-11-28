@@ -24,67 +24,27 @@ abstract class EditorGroupsSingleRowLayout(
     get() = when (tabs.getPresentation().tabsPosition) {
       EditorGroupsTabsPosition.TOP    -> topStrategy
       EditorGroupsTabsPosition.BOTTOM -> bottomStrategy
-      else                            -> topStrategy
     }
-
-  /** Check whether to relayout tab labels. */
-  @Suppress("detekt:ReturnCount", "HardCodedStringLiteral")
-  protected open fun shouldRelayoutLabels(passInfo: EditorGroupsSingleRowPassInfo): Boolean {
-    var layoutLabels = true
-
-    when {
-      tabs.forcedRelayout                                -> return true
-      lastSingleRowLayout == null                        -> return true
-      lastSingleRowLayout?.contentCount != tabs.tabCount -> return true
-      lastSingleRowLayout?.layoutSize != tabs.size       -> return true
-      lastSingleRowLayout?.scrollOffset != scrollOffset  -> return true
-    }
-
-    for (tabInfo in passInfo.visibleTabInfos) {
-      val tabLabel: EditorGroupTabLabel = tabs.getTabLabel(tabInfo)!!
-      if (!tabLabel.isValid) return true
-
-      if (tabs.selectedInfo === tabInfo && tabLabel.bounds.width != 0) {
-        layoutLabels = false
-      }
-    }
-
-    return layoutLabels
-  }
 
   /** Layout the tabs in a single row. */
   fun layoutSingleRow(visibleTabInfos: MutableList<EditorGroupTabInfo>): EditorGroupsLayoutPassInfo {
-    var passInfo = EditorGroupsSingleRowPassInfo(layout = this, visibleTabInfos = visibleTabInfos)
-
-    // Reuse the last single row layout if nothing changed
-    val shouldLayoutLabels = shouldRelayoutLabels(passInfo)
-    if (!shouldLayoutLabels && lastSingleRowLayout != null) {
-      passInfo = lastSingleRowLayout!!
-    }
+    val passInfo = EditorGroupsSingleRowPassInfo(layout = this, visibleTabInfos = visibleTabInfos)
 
     // Prepare the passinfo
     val selectedInfo = tabs.selectedInfo
     prepareLayoutPassInfo(passInfo = passInfo)
 
     // Reset the layout
-    tabs.resetLayout(shouldLayoutLabels)
+    tabs.resetLayout(true)
 
-    // Layout the tabs
-    if (shouldLayoutLabels) {
-      recomputeToLayout(passInfo)
+    recomputeToLayout(passInfo)
 
-      // Sets the left position
-      passInfo.position = strategy.getStartPosition(passInfo) - scrollOffset
+    // Sets the left position
+    passInfo.position = strategy.getStartPosition(passInfo) - scrollOffset
 
-      // Layout the labels
-      layoutLabels(passInfo)
-
-      // Layout the entry point
-      layoutEntryPointButton(passInfo)
-
-      // Layout the more button
-      layoutMoreButton(passInfo)
-    }
+    layoutLabels(passInfo)
+    layoutEntryPointButton(passInfo)
+    layoutMoreButton(passInfo)
 
     // Layout the selected info
     if (selectedInfo != null) {
@@ -121,7 +81,7 @@ abstract class EditorGroupsSingleRowLayout(
     // Save the insets
     passInfo.insets = tabs.layoutInsets
     // Add offset left
-    (passInfo.insets ?: return).left += tabs.firstTabOffset
+    passInfo.insets.left += tabs.firstTabOffset
 
     // Set the fit length
     passInfo.toFitLength = strategy.getToFitLength(passInfo)
@@ -193,7 +153,7 @@ abstract class EditorGroupsSingleRowLayout(
   protected abstract fun recomputeToLayout(passInfo: EditorGroupsSingleRowPassInfo)
 
   protected fun calculateRequiredLength(passInfo: EditorGroupsSingleRowPassInfo) {
-    passInfo.requiredLength += (passInfo.insets ?: return).left + (passInfo.insets ?: return).right
+    passInfo.requiredLength += passInfo.insets.left + passInfo.insets.right
 
     for (eachInfo in passInfo.visibleTabInfos) {
       passInfo.requiredLength += getRequiredLength(eachInfo)

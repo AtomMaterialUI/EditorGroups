@@ -15,8 +15,6 @@ abstract class EditorGroupsSingleRowLayoutStrategy protected constructor(myLayou
 
   abstract val additionalLength: Int
 
-  abstract val isToCenterTextWhenStretched: Boolean
-
   abstract fun getStartPosition(passInfo: EditorGroupsSingleRowPassInfo): Int
 
   abstract fun getToFitLength(passInfo: EditorGroupsSingleRowPassInfo?): Int
@@ -54,9 +52,6 @@ abstract class EditorGroupsSingleRowLayoutStrategy protected constructor(myLayou
 
   internal abstract class Horizontal protected constructor(layout: EditorGroupsSingleRowLayout) :
     EditorGroupsSingleRowLayoutStrategy(layout) {
-    override val isToCenterTextWhenStretched: Boolean
-      get() = true
-
     override val moreRectAxisSize: Int
       get() = myTabs.moreToolbarPreferredSize.width
 
@@ -69,10 +64,7 @@ abstract class EditorGroupsSingleRowLayoutStrategy protected constructor(myLayou
     override fun getToFitLength(passInfo: EditorGroupsSingleRowPassInfo?): Int {
       if (passInfo == null) return 0
 
-      var length = myTabs.width - passInfo.insets!!.left - passInfo.insets!!.right
-
-      val hToolbar = passInfo.hToolbar?.get()
-      if (hToolbar != null) length -= hToolbar.minimumSize.width
+      var length = myTabs.width - passInfo.insets.left - passInfo.insets.right
 
       length += getStartPosition(passInfo)
 
@@ -110,14 +102,14 @@ abstract class EditorGroupsSingleRowLayoutStrategy protected constructor(myLayou
       fixedFitLength
     )
 
-    override fun getStartPosition(passInfo: EditorGroupsSingleRowPassInfo): Int = passInfo.insets!!.left
+    override fun getStartPosition(passInfo: EditorGroupsSingleRowPassInfo): Int = passInfo.insets.left
 
     override fun drawPartialOverflowTabs(): Boolean = true
   }
 
   internal class Top(layout: EditorGroupsSingleRowLayout) : Horizontal(layout) {
 
-    override fun getFixedPosition(passInfo: EditorGroupsSingleRowPassInfo): Int = passInfo.insets!!.top
+    override fun getFixedPosition(passInfo: EditorGroupsSingleRowPassInfo): Int = passInfo.insets.top
 
     override fun getEntryPointRect(passInfo: EditorGroupsSingleRowPassInfo): Rectangle {
       val x: Int = passInfo.layoutSize.width - myTabs.actionsInsets.right - passInfo.entryPointAxisSize
@@ -142,45 +134,13 @@ abstract class EditorGroupsSingleRowLayoutStrategy protected constructor(myLayou
     }
 
     override fun layoutComp(passInfo: EditorGroupsSingleRowPassInfo) {
-      val x = 0
-      val hToolbar = passInfo.hToolbar?.get()
-      val hToolbarHeight = when {
-        hToolbar != null -> hToolbar.preferredSize.height
-        else             -> 0
-      }
-
-      val y: Int = (myTabs.headerFitSize ?: return).height + max(hToolbarHeight, 0)
-
-      val comp = (passInfo.component ?: return).get()
-
-      when {
-        hToolbar != null -> {
-          val componentBounds = myTabs.layoutComp(
-            componentX = x,
-            componentY = y,
-            component = comp ?: return,
-            deltaWidth = 0,
-            deltaHeight = 0
-          )
-
-          val toolbarHeight = hToolbar.preferredSize.height
-          myTabs.layout(
-            component = hToolbar,
-            x = componentBounds.x,
-            y = componentBounds.y - toolbarHeight,
-            width = componentBounds.width,
-            height = toolbarHeight
-          )
-        }
-
-        else             -> myTabs.layoutComp(
-          componentX = x,
-          componentY = y,
-          component = comp ?: return,
-          deltaWidth = 0,
-          deltaHeight = 0
-        )
-      }
+      myTabs.layoutComp(
+        componentX = 0,
+        componentY = (myTabs.headerFitSize ?: return).height,
+        component = (passInfo.component ?: return).get() ?: return,
+        deltaWidth = 0,
+        deltaHeight = 0
+      )
     }
   }
 
@@ -196,7 +156,7 @@ abstract class EditorGroupsSingleRowLayoutStrategy protected constructor(myLayou
     }
 
     override fun getFixedPosition(passInfo: EditorGroupsSingleRowPassInfo): Int =
-      myTabs.size.height - passInfo.insets!!.bottom - myTabs.headerFitSize!!.height
+      myTabs.size.height - passInfo.insets.bottom - myTabs.headerFitSize!!.height
 
     override fun getEntryPointRect(passInfo: EditorGroupsSingleRowPassInfo): Rectangle {
       val x: Int = passInfo.layoutSize.width - myTabs.actionsInsets.right - passInfo.entryPointAxisSize

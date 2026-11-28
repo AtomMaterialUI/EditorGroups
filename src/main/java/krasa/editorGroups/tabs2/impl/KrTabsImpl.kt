@@ -711,36 +711,13 @@ open class KrTabsImpl(
    * @param deltaHeight the change in the height of the component's layout
    */
   fun layoutComp(passInfo: EditorGroupsSingleRowPassInfo, deltaX: Int, deltaY: Int, deltaWidth: Int, deltaHeight: Int) {
-    val hToolbar = passInfo.hToolbar?.get()
-
-    when {
-      hToolbar != null -> {
-        val toolbarHeight = hToolbar.preferredSize.height
-        val compRect = layoutComp(
-          componentX = deltaX,
-          componentY = toolbarHeight + deltaY,
-          component = passInfo.component?.get() ?: return,
-          deltaWidth = deltaWidth,
-          deltaHeight = deltaHeight
-        )
-
-        layout(
-          component = hToolbar,
-          x = compRect.x,
-          y = compRect.y - toolbarHeight,
-          width = compRect.width,
-          height = toolbarHeight
-        )
-      }
-
-      else             -> layoutComp(
-        componentX = deltaX,
-        componentY = deltaY,
-        component = passInfo.component?.get() ?: return,
-        deltaWidth = deltaWidth,
-        deltaHeight = deltaHeight
-      )
-    }
+    layoutComp(
+      componentX = deltaX,
+      componentY = deltaY,
+      component = passInfo.component?.get() ?: return,
+      deltaWidth = deltaWidth,
+      deltaHeight = deltaHeight
+    )
   }
 
   /**

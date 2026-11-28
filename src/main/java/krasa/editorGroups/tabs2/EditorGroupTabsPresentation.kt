@@ -4,7 +4,7 @@ import krasa.editorGroups.tabs2.label.TabUiDecorator
 import java.awt.Insets
 
 interface EditorGroupTabsPresentation {
-  val tabsPosition: EditorGroupsTabsPosition?
+  val tabsPosition: EditorGroupsTabsPosition
 
   fun setUiDecorator(decorator: TabUiDecorator?): EditorGroupTabsPresentation
 

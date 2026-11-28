@@ -14,43 +14,25 @@ class EditorGroupsSingleRowPassInfo(
 ) : EditorGroupsLayoutPassInfo(visibleTabInfos) {
   private val tabs: KrTabsImpl = layout.tabs
 
-  @JvmField
   val layoutSize: Dimension = tabs.size
 
-  @JvmField
-  val contentCount: Int = tabs.tabCount
-
-  @JvmField
   var position: Int = 0
 
   override var requiredLength: Int = 0
 
-  @JvmField
   var toFitLength: Int = 0
 
-  @JvmField
   val toLayout: MutableList<EditorGroupTabInfo> = mutableListOf()
 
-  @JvmField
   val entryPointAxisSize: Int = layout.strategy.entryPointAxisSize
 
-  @JvmField
   val moreRectAxisSize: Int = layout.strategy.moreRectAxisSize
 
-  @JvmField
-  var hToolbar: WeakReference<JComponent?>? = null
+  var insets: Insets = Insets(0, 0, 0, 0)
 
-  @JvmField
-  var insets: Insets? = null
-
-  @JvmField
   var component: WeakReference<JComponent?>? = null
 
-  @JvmField
   var tabRectangle: Rectangle? = null
-
-  @JvmField
-  val scrollOffset: Int = layout.scrollOffset
 
   override val headerRectangle: Rectangle?
     get() = tabRectangle?.clone() as? Rectangle
