@@ -25,9 +25,6 @@ open class EditorGroupDefaultTabTheme : EditorGroupTabTheme {
   override val underlineColor: Color
     get() = globalScheme.getColor(EditorColors.TAB_UNDERLINE) ?: JBUI.CurrentTheme.EditorTabs.underlineColor()
 
-  override val inactiveUnderlineColor: Color
-    get() = globalScheme.getColor(EditorColors.TAB_UNDERLINE_INACTIVE)
-      ?: JBUI.CurrentTheme.EditorTabs.inactiveUnderlineColor()
 
   override val underlinedTabBackground: Color
     get() = globalScheme.getAttributes(EditorColors.TAB_SELECTED).backgroundColor
@@ -50,23 +47,15 @@ open class EditorGroupDefaultTabTheme : EditorGroupTabTheme {
   override val hoverBackground: Color
     get() = JBUI.CurrentTheme.EditorTabs.hoverBackground()
 
-  override val hoverInactiveBackground: Color
-    get() = JBUI.CurrentTheme.EditorTabs.hoverBackground(false, false)
 
   override val hoverSelectedBackground: Color
     get() = JBUI.CurrentTheme.EditorTabs.hoverBackground(true, true)
 
-  override val hoverSelectedInactiveBackground: Color
-    get() = JBUI.CurrentTheme.EditorTabs.hoverBackground(true, false)
 
   override val hoverBorderColor: Color
     get() = JBColor("EditorTabs.hoverBorderColor", null)
 
-  override val underlinedTabInactiveBackground: Color?
-    get() = globalScheme.getAttributes(EditorColors.TAB_SELECTED_INACTIVE).backgroundColor ?: underlinedTabBackground
 
-  override val underlinedTabInactiveForeground: Color
-    get() = globalScheme.getAttributes(EditorColors.TAB_SELECTED_INACTIVE).foregroundColor ?: underlinedTabForeground
 
   override val fontSizeOffset: Int
     get() = JBUI.getInt(JBUI.CurrentTheme.EditorTabs.fontSizeOffsetKey(), 0)

@@ -200,11 +200,6 @@
         <search.optionContributor implementation="krasa.editorGroups.settings.EditorGroupsOptionContributor"/>
         <search.topHitProvider implementation="krasa.editorGroups.settings.EditorGroupsTopHitProvider"/>
 
-
-        <!-- Rounded Tabs (Islands) -->
-        <applicationService serviceInterface="krasa.editorGroups.tabs2.impl.rounded.KrRoundedTabsPainterProvider"
-                            serviceImplementation="krasa.editorGroups.tabs2.impl.rounded.RoundedTabsPainterProvider"/>
-
         <toolWindow id="Editor Groups"
                     anchor="right"
                     doNotActivateOnStart="true"

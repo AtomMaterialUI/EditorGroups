@@ -71,9 +71,6 @@ class EditorGroupsTabs(private val project: Project, parent: Disposable, private
 
   override fun createRowLayout(): EditorGroupsSingleRowLayout = EditorGroupsScrollableSingleRowLayout(this)
 
-  /** Do not handle inactive tabs. */
-  override fun isActiveTabs(info: EditorGroupTabInfo?): Boolean = true
-
   override fun doLayout() {
     adjustScroll()
     super.doLayout()

@@ -36,7 +36,7 @@ import krasa.editorGroups.tabs2.border.EditorGroupsTabsBorder
 import krasa.editorGroups.tabs2.impl.painter.EditorGroupsDefaultTabPainterAdapter
 import krasa.editorGroups.tabs2.impl.painter.EditorGroupsTabPainter
 import krasa.editorGroups.tabs2.impl.painter.EditorGroupsTabPainterAdapter
-import krasa.editorGroups.tabs2.impl.rounded.KrRoundedTabsPainterProvider
+import krasa.editorGroups.tabs2.impl.rounded.RoundedTabPainterAdapter
 import krasa.editorGroups.tabs2.impl.singleRow.EditorGroupsLayoutPassInfo
 import krasa.editorGroups.tabs2.impl.singleRow.EditorGroupsScrollableSingleRowLayout
 import krasa.editorGroups.tabs2.impl.singleRow.EditorGroupsSingleRowLayout
@@ -183,15 +183,17 @@ open class KrTabsImpl(
   // deferred focus request
   private var deferredFocusRequest: Runnable? = null
 
-  // First tab offset
-  internal var firstTabOffset = 0
+  // First tab offset, provided by the painter
+  internal val firstTabOffset: Int
+    get() = tabPainterAdapter.firstTabOffset
 
   /** The tab painter adapter. */
   @JvmField
-  internal val tabPainterAdapter: EditorGroupsTabPainterAdapter = createTabPainterAdapter()
+  internal val tabPainterAdapter: EditorGroupsTabPainterAdapter = RoundedTabPainterAdapter()
 
   /** The tab painter. */
-  val tabPainter: EditorGroupsTabPainter = tabPainterAdapter.tabPainter
+  val tabPainter: EditorGroupsTabPainter
+    get() = tabPainterAdapter.tabPainter
 
   // Needed for scroll
   var isMouseInsideTabsArea: Boolean = false
@@ -326,7 +328,7 @@ open class KrTabsImpl(
 
   init {
     isOpaque = true
-    background = tabPainter.getBackgroundColor()
+    background = tabPainter.backgroundColor
     border = tabBorder
     // reset decorations
     setUiDecorator(null)
@@ -489,10 +491,6 @@ open class KrTabsImpl(
   // Tab border
   protected fun createTabBorder(): EditorGroupsTabsBorder = EditorGroupsTabsBorder(this)
 
-  // Tab painter adapter
-  protected open fun createTabPainterAdapter(): EditorGroupsTabPainterAdapter =
-    KrRoundedTabsPainterProvider.getInstance()?.createTabPainter() ?: EditorGroupsDefaultTabPainterAdapter()
-
   /** Check whether the current position is inside the tabs area (for scrolling) */
   private fun isInsideTabsArea(y: Int): Boolean {
     val area = lastLayoutPass?.headerRectangle?.size ?: return false
@@ -566,9 +564,6 @@ open class KrTabsImpl(
 
   /** Whether the tab is hovered. */
   fun isHoveredTab(label: EditorGroupTabLabel?): Boolean = label != null && label === tabLabelAtMouse
-
-  /** Whether the tab panel is active. */
-  open fun isActiveTabs(info: EditorGroupTabInfo?): Boolean = UIUtil.isFocusAncestor(this)
 
   /** Reset tabs cache. */
   @RequiresEdt
@@ -753,11 +748,6 @@ open class KrTabsImpl(
     layout(component = component, bounds = Rectangle(x, y, width, height))
 
   /** Set the offset of the first tab. */
-  override fun setFirstTabOffset(offset: Int): EditorGroupTabsPresentation {
-    this.firstTabOffset = offset
-    return this
-  }
-
   /** Whether we need to show the more tabs button. */
   override fun canShowMorePopup(): Boolean {
     val rect = lastLayoutPass?.moreRect
@@ -824,7 +814,7 @@ open class KrTabsImpl(
 
               val padding = JBUI.scale(2)
               val arc = JBUI.scale(4)
-              val theme: EditorGroupTabTheme = tabPainter.getTabTheme()
+              val theme: EditorGroupTabTheme = tabPainter.tabTheme
 
               val rect = Rectangle(x, y + padding, theme.underlineHeight, height - padding * 2)
 

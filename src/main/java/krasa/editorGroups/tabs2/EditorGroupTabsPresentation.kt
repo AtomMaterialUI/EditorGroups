@@ -12,5 +12,4 @@ interface EditorGroupTabsPresentation {
 
   fun setTabsPosition(position: EditorGroupsTabsPosition): EditorGroupTabsPresentation
 
-  fun setFirstTabOffset(offset: Int): EditorGroupTabsPresentation
 }

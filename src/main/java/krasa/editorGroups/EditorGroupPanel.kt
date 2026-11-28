@@ -182,9 +182,6 @@ class EditorGroupPanel(
     // Create the tabs component
     updateTabPlacement()
 
-    // Set the first tab offset
-    tabs.setFirstTabOffset(10)
-
     // Add a right click mouse listener to allow remove from favorites
     tabs.addTabMouseListener(EditorTabMouseListener(tabs))
 

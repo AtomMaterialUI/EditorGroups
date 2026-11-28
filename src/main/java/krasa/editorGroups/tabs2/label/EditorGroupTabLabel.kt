@@ -65,10 +65,9 @@ class EditorGroupTabLabel(
   /** Gets the effective background, taking custom background into effect. */
   private val effectiveBackground: Color
     get() {
-      val bg = tabs.tabPainter.getBackgroundColor()
+      val bg = tabs.tabPainter.backgroundColor
       val customBg = tabs.tabPainter.getCustomBackground(
         selected = this.isSelected,
-        active = tabs.isActiveTabs(this.info),
         hovered = this.isHovered
       )
 
@@ -206,15 +205,12 @@ class EditorGroupTabLabel(
 
       override fun getActiveTextColor(attributesColor: Color?): Color? {
         val painterAdapter = tabs.tabPainterAdapter
-        val theme = painterAdapter.getTabTheme()
+        val theme = painterAdapter.tabTheme
 
         val hasDifferentColor = attributesColor == null || UIUtil.getLabelForeground() == attributesColor
         val foreground = when {
           tabs.selectedInfo == info && hasDifferentColor ->
-            when {
-              tabs.isActiveTabs(info) -> theme.underlinedTabForeground
-              else                    -> theme.underlinedTabInactiveForeground
-            }
+            theme.underlinedTabForeground
 
           else                                           -> super.getActiveTextColor(attributesColor)
         }
@@ -279,7 +275,7 @@ class EditorGroupTabLabel(
 
       val rect = bounds
       rect.height -= borderThickness + when {
-        this.isSelected -> tabs.tabPainter.getTabTheme().underlineHeight
+        this.isSelected -> tabs.tabPainter.tabTheme.underlineHeight
         else            -> borderThickness
       }
 

@@ -15,47 +15,27 @@ import java.awt.Rectangle
 
 /** A regular tab painter that uses a [EditorGroupTabTheme] to paint the tabs. */
 open class EditorGroupsDefaultTabPainter(private val theme: EditorGroupTabTheme = EditorGroupDefaultTabTheme()) : EditorGroupsTabPainter {
-  override fun getTabTheme(): EditorGroupTabTheme = theme
+  override val tabTheme: EditorGroupTabTheme
+    get() = theme
 
-  override fun getBackgroundColor(): Color = theme.background
+  override val backgroundColor: Color
+    get() = theme.background
 
-  @Suppress("detekt:CyclomaticComplexMethod", "detekt:NestedBlockDepth") // NON-NLS
-  override fun getCustomBackground(selected: Boolean, active: Boolean, hovered: Boolean): Color? {
-    var bg: Color? = null
+  override fun getCustomBackground(selected: Boolean, hovered: Boolean): Color? = when {
+    !selected -> if (hovered) theme.hoverBackground else null
 
-    when {
-      !selected -> {
-        if (hovered) {
-          bg = when {
-            active -> theme.hoverBackground
-            else   -> theme.hoverInactiveBackground
-          }
-        }
-      }
+    else      -> {
+      val selectedBackground = theme.underlinedTabBackground
 
-      else      -> {
-        // The selected tab or selected inactive
-        bg = when {
-          active -> theme.underlinedTabBackground
-          else   -> theme.underlinedTabInactiveBackground
+      // If it's hovered, blend the background with the hover color
+      when {
+        hovered -> theme.hoverSelectedBackground.let { hover ->
+          selectedBackground?.let { ColorUtil.alphaBlending(hover, it) } ?: hover
         }
 
-        // If it's hovered, blend the background with the hover color
-        if (hovered) {
-          when {
-            active -> theme.hoverSelectedBackground
-            else   -> theme.hoverSelectedInactiveBackground
-          }.let { hover ->
-            bg = bg?.let { ColorUtil.alphaBlending(hover, it) } ?: hover
-          }
-        }
-
-        // Or, return the background
-        bg = bg ?: theme.background
+        else    -> selectedBackground ?: theme.background
       }
     }
-
-    return bg
   }
 
   override fun fillBackground(g: Graphics2D, rect: Rectangle) {
@@ -67,12 +47,10 @@ open class EditorGroupsDefaultTabPainter(private val theme: EditorGroupTabTheme 
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    active: Boolean,
     hovered: Boolean
   ) {
     getCustomBackground(
       selected = false,
-      active = active,
       hovered = hovered
     )?.let { g.fill2DRect(rect, it) }
   }
@@ -82,12 +60,10 @@ open class EditorGroupsDefaultTabPainter(private val theme: EditorGroupTabTheme 
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    active: Boolean,
     hovered: Boolean
   ) {
     getCustomBackground(
       selected = true,
-      active = active,
       hovered = hovered
     )?.let { g.fill2DRect(rect, it) }
 
@@ -95,15 +71,14 @@ open class EditorGroupsDefaultTabPainter(private val theme: EditorGroupTabTheme 
       position = position,
       rect = rect,
       borderThickness = borderThickness,
-      g = g,
-      active = active
+      g = g
     )
   }
 
-  override fun paintUnderline(position: EditorGroupsTabsPosition, rect: Rectangle, borderThickness: Int, g: Graphics2D, active: Boolean) {
+  override fun paintUnderline(position: EditorGroupsTabsPosition, rect: Rectangle, borderThickness: Int, g: Graphics2D) {
     val underline = underlineRectangle(position, rect, theme.underlineHeight)
     val arc = theme.underlineArc
-    val color = if (active) theme.underlineColor else theme.inactiveUnderlineColor
+    val color = theme.underlineColor
     when {
       arc > 0 -> g.fill2DRoundRect(underline, arc.toDouble(), color)
       else    -> g.fill2DRect(underline, color)

@@ -8,7 +8,7 @@ import javax.swing.border.Border
 
 class EditorGroupsTabsBorder(val tabs: KrTabsImpl) : Border {
   val thickness: Int
-    get() = tabs.tabPainter.getTabTheme().topBorderThickness
+    get() = tabs.tabPainter.tabTheme.topBorderThickness
 
   val effectiveBorder: Insets
     get() = JBUI.insetsTop(thickness)
@@ -50,8 +50,7 @@ class EditorGroupsTabsBorder(val tabs: KrTabsImpl) : Border {
       position = tabs.position,
       rect = selectedLabel.bounds,
       borderThickness = thickness,
-      g = g,
-      active = tabs.isActiveTabs(tabs.selectedInfo)
+      g = g
     )
   }
 

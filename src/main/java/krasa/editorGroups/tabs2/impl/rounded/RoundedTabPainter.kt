@@ -12,30 +12,17 @@ import java.awt.geom.RoundRectangle2D
 internal open class RoundedTabPainter : EditorGroupsTabPainter {
   private val theme = EditorGroupCustomTabTheme()
 
-  private val regularColors = theme.background to theme.background
-
-  private val hoveredColors = theme.hoverBackground to theme.hoverBorderColor
-
-  private val selectedColors = theme.underlinedTabBackground to theme.underlinedTabBorderColor
-
-  private val selectedInactiveColors = theme.underlinedTabInactiveBackground to theme.underlinedTabBorderColor
-
-  private val selectedHoveredInactiveColors = theme.hoverSelectedInactiveBackground to theme.inactiveUnderlineColor
-
-  private fun getColors(active: Boolean, selected: Boolean, hovered: Boolean): Pair<Color?, Color?> = when {
-    selected -> when {
-      active  -> selectedColors
-      hovered -> selectedHoveredInactiveColors
-      else    -> selectedInactiveColors
-    }
-
-    hovered  -> hoveredColors
-    else     -> regularColors
+  private fun getColors(selected: Boolean, hovered: Boolean): Pair<Color?, Color?> = when {
+    selected -> theme.underlinedTabBackground to theme.underlinedTabBorderColor
+    hovered  -> theme.hoverBackground to theme.hoverBorderColor
+    else     -> theme.background to theme.background
   }
 
-  override fun getTabTheme(): EditorGroupTabTheme = theme
+  override val tabTheme: EditorGroupTabTheme
+    get() = theme
 
-  override fun getBackgroundColor(): Color = theme.background
+  override val backgroundColor: Color
+    get() = theme.background
 
   override fun paintBorderLine(g: Graphics2D, thickness: Int, from: Point, to: Point) {
     // do nothing
@@ -51,13 +38,11 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    active: Boolean,
     hovered: Boolean
   ) {
     paintTab(
       g = g,
       rect = rect,
-      active = active,
       selected = false,
       hovered = hovered
     )
@@ -68,13 +53,11 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    active: Boolean,
     hovered: Boolean
   ) {
     paintTab(
       g = g,
       rect = rect,
-      active = active,
       selected = true,
       hovered = hovered
     )
@@ -84,8 +67,7 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
     position: EditorGroupsTabsPosition,
     rect: Rectangle,
     borderThickness: Int,
-    g: Graphics2D,
-    active: Boolean
+    g: Graphics2D
   ) {
     // do nothing
   }
@@ -93,7 +75,6 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
   fun paintTab(
     g: Graphics2D,
     rect: Rectangle,
-    active: Boolean,
     selected: Boolean,
     hovered: Boolean
   ) {
@@ -111,7 +92,6 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
     )
 
     val (fill, draw) = getColors(
-      active = active,
       selected = selected,
       hovered = hovered
     )
