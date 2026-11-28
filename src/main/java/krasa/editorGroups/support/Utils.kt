@@ -6,6 +6,7 @@ import com.intellij.icons.AllIcons
 import com.intellij.ide.DataManager
 import com.intellij.ide.ui.UISettings
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.options.ex.Settings
 import com.intellij.openapi.project.Project
@@ -77,13 +78,14 @@ fun cutExtension(result: String, separator: String): String {
  * @return The file icon.
  */
 fun getFileIcon(path: String?, project: Project?): Icon {
-  if (path == null) return AllIcons.FileTypes.Any_type
+  return getFileIcon(path?.let { getFileByPath(it) }, project)
+}
 
-  return ApplicationManager.getApplication().runReadAction<Icon> {
-    val file = getFileByPath(path)
-    if (file == null) AllIcons.FileTypes.Any_type
-    else computeFileIcon(file, Iconable.ICON_FLAG_READ_STATUS, project)
-  }
+/** Gets the icon of an already resolved [file], avoiding a second VFS lookup. */
+fun getFileIcon(file: VirtualFile?, project: Project?): Icon {
+  if (file == null) return AllIcons.FileTypes.Any_type
+
+  return runReadActionBlocking { computeFileIcon(file, Iconable.ICON_FLAG_READ_STATUS, project) }
 }
 
 /**

@@ -1,13 +1,10 @@
 package krasa.editorGroups.support
 
-import com.intellij.ide.actions.OpenFileAction
 import com.intellij.ide.ui.UISettings
 import com.intellij.notification.*
 import com.intellij.notification.Notifications.Bus.notify
 import com.intellij.openapi.actionSystem.AnActionEvent
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.thisLogger
-import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import krasa.editorGroups.messages.EditorGroupsBundle.message
 import org.jetbrains.annotations.NonNls
@@ -36,13 +33,13 @@ object Notifications {
   fun href(file: VirtualFile): String = href(file.name)
 
   @NonNls
-  fun href(name: String): String = "<a href=\"$name\">$name<a/>"
+  fun href(name: String): String = "<a href=\"$name\">$name</a>"
 
   fun showWarning(content: String, action: NotificationAction?) {
     val notification = notificationGroup.createNotification(ID, content, NotificationType.WARNING)
     if (action != null) notification.addAction(action)
 
-    thisLogger().warn(RuntimeException(content))
+    thisLogger().warn(content)
     show(notification)
   }
 
@@ -68,5 +65,6 @@ object Notifications {
     show(notification)
   }
 
-  private fun show(notification: Notification) = ApplicationManager.getApplication().invokeLater { notify(notification) }
+  // Notifications.Bus.notify is safe to call from any thread
+  private fun show(notification: Notification) = notify(notification)
 }
