@@ -226,13 +226,24 @@ class EditorGroupTabLabel(
     return label
   }
 
+  // Tab height from settings/theme; looked up once per invalidation instead of on every size query
+  private var cachedHeight = -1
+
+  override fun invalidate() {
+    cachedHeight = -1
+    super.invalidate()
+  }
+
   /** Returns the size of the tabs panel. */
   override fun getPreferredSize(): Dimension {
     val size = super.getPreferredSize()
-    when {
-      EditorGroupsSettings.instance.isCompactTabs -> size.height = EditorGroupsUI.compactTabHeight()
-      else                                        -> size.height = EditorGroupsUI.tabHeight()
+    if (cachedHeight < 0) {
+      cachedHeight = when {
+        EditorGroupsSettings.instance.isCompactTabs -> EditorGroupsUI.compactTabHeight()
+        else                                        -> EditorGroupsUI.tabHeight()
+      }
     }
+    size.height = cachedHeight
     return size
   }
 
