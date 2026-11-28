@@ -23,7 +23,7 @@ internal class FilenameWithoutExtensionIndex : ScalarIndexExtension<String?>() {
    */
   override fun getIndexer(): DataIndexer<String?, Void?, FileContent> = DataIndexer<String?, Void?, FileContent> { inputData ->
     val fileName = inputData.fileName
-    val key = FileUtil.getNameWithoutExtension(fileName)
+    val key = FileUtil.getNameWithoutExtension(fileName).lowercase()
     Collections.singletonMap<String?, Void?>(key, null)
   }
 
@@ -67,7 +67,7 @@ internal class FilenameWithoutExtensionIndex : ScalarIndexExtension<String?>() {
    *
    * @return The current version of the index.
    */
-  override fun getVersion(): Int = 2
+  override fun getVersion(): Int = 3
 
   /**
    * Indicates whether the indexing process should trace the key hash to the virtual file mapping.
