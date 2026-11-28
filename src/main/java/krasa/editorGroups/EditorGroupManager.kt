@@ -23,7 +23,7 @@ import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.util.ui.UIUtil
-import krasa.editorGroups.index.IndexCache
+import krasa.editorGroups.index.LastGroupCache
 import krasa.editorGroups.index.IndexNotReady
 import krasa.editorGroups.messages.EditorGroupsBundle.message
 import krasa.editorGroups.model.*
@@ -50,7 +50,7 @@ import javax.swing.SwingUtilities
 )
 @Service(Service.Level.PROJECT)
 class EditorGroupManager(private val project: Project) {
-  private var cache: IndexCache = IndexCache.getInstance(project)
+  private val cache: LastGroupCache = LastGroupCache.getInstance(project)
   private val config: EditorGroupsSettings = EditorGroupsSettings.instance
   private var warningShown = false
   private val externalGroupProvider: ExternalGroupProvider = ExternalGroupProvider.getInstance(project)

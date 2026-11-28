@@ -30,6 +30,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.*
+import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.components.JBPanel
@@ -469,7 +470,7 @@ class EditorGroupPanel(
         val links = (displayedGroup ?: return).getLinks(project)
 
         when {
-          !isStub && !FileResolver.excluded(
+          !isStub && !FileUtil.isJarOrZip(
             File(file.path)
           )       -> thisLogger().warn("current file is not contained in group. file=$file, group=$displayedGroup, links=$links")
 
