@@ -182,7 +182,6 @@
                            key="notification.group.editor.groups"/>
 
         <!-- Indices -->
-        <fileBasedIndex implementation="krasa.editorGroups.index.EditorGroupIndex"/>
         <fileBasedIndex implementation="krasa.editorGroups.index.FilenameWithoutExtensionIndex"/>
 
         <!-- Settings -->
@@ -290,19 +289,6 @@
             <action id="krasa.editorGroups.actions.RemoveFromCurrentBookmarks"
                     class="krasa.editorGroups.actions.RemoveFromCurrentBookmarksAction"
                     icon="AllIcons.General.Remove">
-            </action>
-
-            <separator/>
-
-            <action id="krasa.editorGroups.ReindexThisFile"
-                    class="krasa.editorGroups.actions.ReindexThisFileAction"
-                    icon="AllIcons.General.InlineRefreshHover">
-                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt F3"/>
-            </action>
-
-            <action id="krasa.editorGroups.Reindex"
-                    class="krasa.editorGroups.actions.ReindexAction"
-                    icon="AllIcons.General.Reset">
             </action>
 
             <separator/>
