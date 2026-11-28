@@ -35,7 +35,7 @@ class AutoGroupProvider(private val project: Project) {
     )
 
     val links: List<Link> = RegexFileResolver(project).resolveRegexGroupLinks(regexGroup, file)
-    return FolderGroup(folder = parent, links = links, project = project)
+    return FolderGroup(folder = parent, links = links)
   }
 
   /**
@@ -50,8 +50,7 @@ class AutoGroupProvider(private val project: Project) {
     val links = collectFilesByName(nameWithoutExtension, currentFile)
     return SameNameGroup(
       fileNameWithoutExtension = nameWithoutExtension,
-      links = Link.fromVirtualFiles(links, project),
-      project = project
+      links = Link.fromVirtualFiles(links, project)
     )
   }
 
@@ -67,8 +66,7 @@ class AutoGroupProvider(private val project: Project) {
     val links = collectFilesByName(nameWithoutExtension, currentFile)
     return SameFeatureGroup(
       fileNameWithoutExtension = nameWithoutExtension,
-      links = Link.fromVirtualFiles(links, project),
-      project = project
+      links = Link.fromVirtualFiles(links, project)
     )
   }
 

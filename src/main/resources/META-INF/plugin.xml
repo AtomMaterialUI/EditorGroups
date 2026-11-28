@@ -357,10 +357,6 @@
                     class="krasa.editorGroups.actions.ToggleCompactModeGroupsAction"
                     icon="AllIcons.Actions.Collapseall"/>
 
-            <action id="krasa.editorGroups.ToggleColorizeGroupsAction"
-                    class="krasa.editorGroups.actions.ToggleColorizeGroupsAction"
-                    icon="AllIcons.Actions.Colors"/>
-
             <action id="krasa.editorGroups.TogglePanelVisibility"
                     icon="AllIcons.Actions.ToggleVisibility"
                     class="krasa.editorGroups.actions.ViewPanelToggleAction">

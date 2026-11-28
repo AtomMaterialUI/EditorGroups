@@ -182,18 +182,6 @@ Reduce the size of the tabs.
 
 ![Compact Tabs](docs/assets/compactTabs.png)
 
-#### Colorize Tabs
-
-With this setting, opened tabs belonging to the same group will be reflected in the main tab panel. This is useful to get a quick glance of
-all the related opened tabs for quicker switching.
-
-![Colorize Tabs](docs/assets/compactTabs.png)
-
-Note: The default groups (`Same Name`, `Current Folder`, `Bookmarks`) have their own predefined color that you can customize in the _File
-Colors Settings_.
-
-![Custom File Colors](docs/assets/customScopes.png)
-
 #### Third-Party Theme Compatibility
 
 The tab panel colors fall back to the IDE's native `EditorTabs` colors when a third-party theme does not explicitly define

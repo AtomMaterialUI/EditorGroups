@@ -47,11 +47,6 @@ fun isAutoSameFeatureOption(): BooleanOptionDescription = CheckboxDescriptor(
   EditorGroupsSettings.instance::isAutoSameFeature
 ).asOptionDescriptor { EditorGroupsSettings.instance.fireChanged() }
 
-fun isColorTabsOption(): BooleanOptionDescription = CheckboxDescriptor(
-  getText(message("EditorGroupsSettings.isColorTabsCheckbox.text")),
-  EditorGroupsSettings.instance::isColorTabs
-).asOptionDescriptor { EditorGroupsSettings.instance.fireChanged() }
-
 fun isCompactTabsOption(): BooleanOptionDescription = CheckboxDescriptor(
   getText(message("EditorGroupsSettings.isCompactTabsCheckbox.text")),
   EditorGroupsSettings.instance::isCompactTabs
@@ -136,7 +131,6 @@ internal class EditorGroupsTopHitProvider : ApplicationLevelProvider {
     isAutoFoldersOption(),
     isAutoSameFeatureOption(),
     isAutoSameNameOption(),
-    isColorTabsOption(),
     isCompactTabsOption(),
     isContinuousScrollingOption(),
     isForceSwitchOption(),

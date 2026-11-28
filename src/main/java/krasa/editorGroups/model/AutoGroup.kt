@@ -5,8 +5,7 @@ import krasa.editorGroups.services.AutoGroupProvider
 
 /** Represents a group that is built automatically. */
 abstract class AutoGroup(
-  protected var links: List<Link>,
-  open val project: Project? = null
+  protected var links: List<Link>
 ) : EditorGroup() {
 
   @Volatile

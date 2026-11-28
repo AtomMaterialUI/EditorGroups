@@ -1004,17 +1004,9 @@ class EditorGroupPanel(
   /** Return the displayed group. */
   fun getDisplayedGroupOrEmpty(): EditorGroup = displayedGroup ?: EditorGroup.EMPTY
 
-  /** Sets bg and fg color of the selected tab, according to the settings. */
+  /** Italic style for the group switcher tab. */
   private fun customizeSelectedColor(tab: MyEditorGroupTabInfo) {
-    // custom group colors
-    val bgColor = (displayedGroup ?: return).bgColor
-    val fgColor = (displayedGroup ?: return).fgColor
-
     if (displayedGroup !is EditorGroups) return
-
-    if (bgColor != null) tab.tabColor = bgColor
-    if (fgColor != null) tab.setDefaultForeground(fgColor)
-    // we can also decide to give a style
     tab.setDefaultStyle(Font.ITALIC)
   }
 

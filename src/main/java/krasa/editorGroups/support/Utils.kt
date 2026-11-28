@@ -1,7 +1,6 @@
 package krasa.editorGroups.support
 
 import com.intellij.icons.AllIcons
-import com.intellij.ide.DataManager
 import com.intellij.ide.ui.UISettings
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.runReadActionBlocking
@@ -19,7 +18,6 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.util.IconUtil.computeFileIcon
 import com.intellij.util.ReflectionUtil
 import krasa.editorGroups.model.Link
-import java.awt.Component
 import java.io.File
 import javax.swing.Icon
 
@@ -177,27 +175,6 @@ fun isJarOrZip(file: VirtualFile): Boolean {
 
   val name = file.name
   return StringUtil.endsWithIgnoreCase(name, ".jar") || StringUtil.endsWithIgnoreCase(name, ".zip")
-}
-
-/**
- * Retrieves the settings associated with the specified component.
- *
- * @param component The component for which settings are to be retrieved.
- * @return The settings associated with the component, or null if no
- *    settings are found.
- */
-fun getSettings(component: Component): Settings? = Settings.KEY.getData(DataManager.getInstance().getDataContext(component))
-
-/**
- * Navigates to the settings page associated with a specific component.
- *
- * @param component The component for which the settings page is to be
- *    navigated.
- * @param name The name of the settings page to navigate to.
- */
-fun navigateToSettingsPage(component: Component, name: String) {
-  val settings = getSettings(component) ?: return
-  settings.select(settings.find(name))
 }
 
 /**

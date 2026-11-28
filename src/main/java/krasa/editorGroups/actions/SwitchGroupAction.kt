@@ -83,8 +83,7 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
               displayedGroup = displayedGroup,
               targetGroup = SameNameGroup(
                 fileNameWithoutExtension = file.nameWithoutExtension,
-                links = emptyList(),
-                project = project
+                links = emptyList()
               ),
               project = project,
               actionHandler = refreshHandler(editorGroupPanel)
@@ -96,8 +95,7 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
               displayedGroup = displayedGroup,
               targetGroup = FolderGroup(
                 folder = file.parent,
-                links = emptyList(),
-                project = project
+                links = emptyList()
               ),
               project = project,
               actionHandler = refreshHandler(editorGroupPanel)
@@ -109,8 +107,7 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
               displayedGroup = displayedGroup,
               targetGroup = SameFeatureGroup(
                 fileNameWithoutExtension = file.nameWithoutExtension,
-                links = emptyList(),
-                project = project
+                links = emptyList()
               ),
               project = project,
               actionHandler = refreshHandler(editorGroupPanel)

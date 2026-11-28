@@ -9,7 +9,6 @@ import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.getFileByPath
 import krasa.editorGroups.support.toPresentableName
 import org.jetbrains.annotations.NonNls
-import java.awt.Color
 import javax.swing.Icon
 
 abstract class EditorGroup {
@@ -30,12 +29,6 @@ abstract class EditorGroup {
     get() = !isValid
 
   abstract val switchDescription: String?
-
-  open val bgColor: Color?
-    get() = null
-
-  open val fgColor: Color?
-    get() = null
 
   open val isAuto: Boolean = false
 

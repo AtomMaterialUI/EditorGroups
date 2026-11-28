@@ -1,6 +1,5 @@
 package krasa.editorGroups.settings
 
-import com.intellij.icons.AllIcons
 import com.intellij.openapi.observable.properties.GraphProperty
 import com.intellij.openapi.observable.properties.PropertyGraph
 import com.intellij.openapi.options.BoundSearchableConfigurable
@@ -15,7 +14,6 @@ import krasa.editorGroups.settings.EditorGroupsSettings.Companion.MAX_TAB_SIZE_L
 import krasa.editorGroups.settings.EditorGroupsSettings.Companion.MIN_GROUP_SIZE_LIMIT
 import krasa.editorGroups.settings.EditorGroupsSettings.Companion.MIN_TAB_SIZE_LIMIT
 import krasa.editorGroups.support.bind
-import krasa.editorGroups.support.navigateToSettingsPage
 import javax.swing.SwingConstants
 
 internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
@@ -167,19 +165,6 @@ internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
             .comment(message("EditorGroupsSettings.isSmallLabelsCheckbox.toolTipText"))
         }
 
-        row {
-          checkBox(message("EditorGroupsSettings.isColorTabsCheckbox.text"))
-            .bindSelected(settingsClone::isColorTabs)
-            .comment(message("EditorGroupsSettings.isColorTabsCheckbox.toolTipText"))
-        }
-
-        indent {
-          row {
-            link(message("EditorGroupsSettings.fileColorsLink.text")) { navigateToFileStatusColors() }
-              .applyToComponent { icon = AllIcons.Ide.Link }
-          }
-        }
-
         separator()
 
         row {
@@ -244,10 +229,6 @@ internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
     }
   }
 
-  private fun navigateToFileStatusColors() {
-    navigateToSettingsPage(main ?: return, FILE_COLORS_ID)
-  }
-
   /** Check if the form was modified. */
   override fun isModified(): Boolean {
     if (super.isModified()) return true
@@ -272,6 +253,5 @@ internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
 
   companion object {
     const val ID: String = "EditorSettingsConfigurable"
-    const val FILE_COLORS_ID = "reference.settings.ide.settings.file-colors"
   }
 }

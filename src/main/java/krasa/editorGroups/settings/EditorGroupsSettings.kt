@@ -36,9 +36,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     // Show group metadata
     var isShowMeta: Boolean by property(true)
 
-    // Color tabs of the current group
-    var isColorTabs: Boolean by property(false)
-
     // Small labels
     var isSmallLabels: Boolean by property(true)
 
@@ -146,13 +143,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     get() = state.isShowMeta
     set(value) {
       state.isShowMeta = value
-    }
-
-  @EditorGroupSetting([EditorGroupSetting.Category.TABS, EditorGroupSetting.Category.UI])
-  var isColorTabs: Boolean
-    get() = state.isColorTabs
-    set(value) {
-      state.isColorTabs = value
     }
 
   @EditorGroupSetting([EditorGroupSetting.Category.UI])
@@ -266,7 +256,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     clone.isAutoFolders = this.isAutoFolders
     clone.isAutoSameFeature = this.isAutoSameFeature
     clone.isAutoSameName = this.isAutoSameName
-    clone.isColorTabs = this.isColorTabs
     clone.isCompactTabs = this.isCompactTabs
     clone.isContinuousScrolling = this.isContinuousScrolling
     clone.isCustomFont = this.isCustomFont
@@ -294,7 +283,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     this.isAutoFolders = state.isAutoFolders
     this.isAutoSameFeature = state.isAutoSameFeature
     this.isAutoSameName = state.isAutoSameName
-    this.isColorTabs = state.isColorTabs
     this.isCompactTabs = state.isCompactTabs
     this.isContinuousScrolling = state.isContinuousScrolling
     this.isCustomFont = state.isCustomFont
@@ -334,7 +322,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     this.isAutoFolders = true
     this.isAutoSameFeature = true
     this.isAutoSameName = true
-    this.isColorTabs = true
     this.isCompactTabs = false
     this.isContinuousScrolling = false
     this.isCustomFont = false
@@ -368,7 +355,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     if (isAutoFolders != other.isAutoFolders) return false
     if (isAutoSameFeature != other.isAutoSameFeature) return false
     if (isAutoSameName != other.isAutoSameName) return false
-    if (isColorTabs != other.isColorTabs) return false
     if (isCompactTabs != other.isCompactTabs) return false
     if (isContinuousScrolling != other.isContinuousScrolling) return false
     if (isCustomFont != other.isCustomFont) return false
@@ -398,7 +384,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     result = 31 * result + isAutoFolders.hashCode()
     result = 31 * result + isAutoSameFeature.hashCode()
     result = 31 * result + isAutoSameName.hashCode()
-    result = 31 * result + isColorTabs.hashCode()
     result = 31 * result + isCompactTabs.hashCode()
     result = 31 * result + isContinuousScrolling.hashCode()
     result = 31 * result + isCustomFont.hashCode()
@@ -426,7 +411,6 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     |isAutoFolders=$isAutoFolders,
     |isAutoSameFeature=$isAutoSameFeature,
     |isAutoSameName=$isAutoSameName,
-    |isColorTabs=$isColorTabs,
     |isCompactTabs=$isCompactTabs,
     |isContinuousScrolling=$isContinuousScrolling,
     |isCustomFont=$isCustomFont,

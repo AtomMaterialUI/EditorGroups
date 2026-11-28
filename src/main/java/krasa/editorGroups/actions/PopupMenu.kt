@@ -27,7 +27,6 @@ object PopupMenu {
     "-",
     ToggleRoundedTabsAction.ID,
     ToggleCompactModeGroupsAction.ID,
-    ToggleColorizeGroupsAction.ID,
     ToggleShowSizeAction.ID,
     ToggleShowMetaAction.ID,
     ToggleToolWindowAction.ID,
