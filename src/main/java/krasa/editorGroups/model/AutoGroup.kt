@@ -27,7 +27,7 @@ abstract class AutoGroup(
     get() = true
 
   init {
-    links.sortedWith(LinkComparator.INSTANCE)
+    links.sortedWith(LinkComparator)
   }
 
   override fun invalidate() {

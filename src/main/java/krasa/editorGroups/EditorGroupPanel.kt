@@ -368,8 +368,7 @@ class EditorGroupPanel(
       // Get the pair of paths to file names
       val pathsToNames: MutableMap<Link, String> = uniqueNameBuilder.getNamesByPath(
         paths = links,
-        currentFile = file,
-        project = project
+        currentFile = file
       )
       // Create the tabs again
       createTabs(links, pathsToNames)

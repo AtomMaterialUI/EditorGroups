@@ -29,8 +29,7 @@ object EditorGroupFileListProvider {
     val uniqueTabNameBuilder = UniqueTabNameBuilder(project)
     val namesByPath = uniqueTabNameBuilder.getNamesByPath(
       paths = links,
-      currentFile = null,
-      project = project
+      currentFile = null
     )
 
     return links.map { link ->

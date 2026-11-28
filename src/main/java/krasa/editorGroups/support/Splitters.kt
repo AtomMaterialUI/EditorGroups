@@ -27,22 +27,14 @@ enum class Splitters {
       else         -> NONE
     }
 
-    fun from(alt: Boolean): Splitters = when {
-      alt  -> VERTICAL
-      else -> NONE
-    }
-
-    fun from(e: InputEvent): Splitters = from(BitUtil.isSet(e.modifiersEx, InputEvent.ALT_DOWN_MASK))
+    fun from(e: InputEvent): Splitters = from(alt = BitUtil.isSet(e.modifiersEx, InputEvent.ALT_DOWN_MASK), shift = false)
 
     @JvmStatic
     fun from(e: AnActionEvent): Splitters {
       val inputEvent = e.inputEvent ?: return NONE
       val alt = BitUtil.isSet(inputEvent.modifiersEx, InputEvent.ALT_DOWN_MASK)
       val shift = BitUtil.isSet(inputEvent.modifiersEx, InputEvent.SHIFT_DOWN_MASK)
-      return when {
-        alt && shift -> HORIZONTAL
-        else         -> from(alt)
-      }
+      return from(alt, shift)
     }
   }
 }

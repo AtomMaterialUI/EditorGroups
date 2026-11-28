@@ -1,5 +1,6 @@
 package krasa.editorGroups.support
 
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.util.IconLoader
 import java.awt.Component
 import java.awt.Graphics
@@ -12,15 +13,19 @@ object IconPathLoader {
     if (path.isNullOrBlank()) return null
     if (!path.lowercase().endsWith(".svg")) return null
 
-    return runCatching {
+    return try {
       val file = File(path)
       val icon = if (file.isFile) {
         IconLoader.findIcon(file.toURI().toURL())
       } else {
         IconLoader.findIcon(path, classLoader ?: javaClass.classLoader)
       }
-      icon?.let { clampTo16(it) } ?: null
-    }.getOrNull()
+      icon?.let { clampTo16(it) }
+    } catch (e: ProcessCanceledException) {
+      throw e
+    } catch (_: Exception) {
+      null
+    }
   }
 
   private fun clampTo16(icon: Icon): Icon = object : Icon {

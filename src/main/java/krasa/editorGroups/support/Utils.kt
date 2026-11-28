@@ -1,5 +1,3 @@
-@file:Suppress("detekt:TooGenericExceptionThrown") // NON-NLS
-
 package krasa.editorGroups.support
 
 import com.intellij.icons.AllIcons
@@ -23,8 +21,6 @@ import com.intellij.util.ReflectionUtil
 import krasa.editorGroups.model.Link
 import java.awt.Component
 import java.io.File
-import java.io.IOException
-import java.util.*
 import javax.swing.Icon
 
 const val EDITOR_GROUP_TAB_MENU: String = "krasa.editorGroups.EditorGroupsTabPopupMenu"
@@ -145,16 +141,6 @@ fun getFileByPath(path: String): VirtualFile? = getFileByPath(path, null)
 fun getFileByPath(link: Link): VirtualFile? = getFileByPath(link.path)
 
 /**
- * Resolves a file by its path in the whole file system.
- *
- * @param path the path of the file to resolve
- * @return the resolved VirtualFile, or null if the file is not found
- */
-fun getNullableFileByPath(path: String?): VirtualFile? {
-  return getFileByPath(path ?: return null, null)
-}
-
-/**
  * Retrieves a virtual file by its absolute path.
  *
  * @param path the absolute path of the file
@@ -164,41 +150,20 @@ fun getVirtualFileByAbsolutePath(path: String): VirtualFile? = if (File(path).ex
 
 /** Get file from text editor. */
 fun getFileFromTextEditor(textEditor: FileEditor): VirtualFile =
-  unwrapPreview(textEditor.file) ?: throw RuntimeException("File not found for $textEditor")
+  unwrapPreview(textEditor.file) ?: error("File not found for $textEditor")
 
 /**
  * Return the file after trying to unwrap it from another plugin's wrap, if
  * necessary.
  */
 fun unwrapPreview(file: VirtualFile?): VirtualFile? {
-  var result = file ?: return null
+  val result = file ?: return null
 
-  try {
-    // Compatibility with Quick File Preview plugin
-    if (result.javaClass.getPackage().name.startsWith("net.seesharpsoft")) {
-      val source = ReflectionUtil.getMethod(result.javaClass, "getSource")
-      result = Objects.requireNonNull(source)?.invoke(result) as VirtualFile
-    }
-  } catch (e: Throwable) {
-    //
-    throw RuntimeException(e)
-  }
+  // Compatibility with Quick File Preview plugin
+  if (!result.javaClass.name.startsWith("net.seesharpsoft")) return result
 
-  return result
-}
-
-/**
- * Returns the canonical path of the given file.
- *
- * @param file the file to get the canonical path of
- * @return the canonical path of the given file
- * @throws RuntimeException if an IOException occurs while getting the
- *    canonical path
- */
-fun getCanonicalPath(file: File): String = try {
-  file.canonicalPath
-} catch (e: IOException) {
-  throw java.lang.RuntimeException(e)
+  val getSource = ReflectionUtil.getMethod(result.javaClass, "getSource") ?: return result
+  return getSource.invoke(result) as? VirtualFile ?: result
 }
 
 /**
@@ -211,23 +176,7 @@ fun isJarOrZip(file: VirtualFile): Boolean {
   if (file.isDirectory) return false
 
   val name = file.name
-  return listOf(".jar", ".zip").any { StringUtil.endsWithIgnoreCase(name, it) }
-}
-
-/**
- * Checks if a given CharSequence is blank.
- *
- * @param cs The CharSequence to check for blankness. It can be null.
- * @return true if the input CharSequence is blank, false otherwise.
- */
-@Suppress("unused") // NON-NLS
-fun isBlank(cs: CharSequence?): Boolean {
-  if (cs == null) return true
-
-  val strLen = cs.length
-  if (strLen == 0) return true
-
-  return cs.indices.all { Character.isWhitespace(cs[it]) }
+  return StringUtil.endsWithIgnoreCase(name, ".jar") || StringUtil.endsWithIgnoreCase(name, ".zip")
 }
 
 /**

@@ -78,7 +78,7 @@ class AutoGroupProvider(private val project: Project) {
         // Add the current file
         if (currentFile !in paths) paths.add(0, currentFile)
 
-        paths.sortedWith(VirtualFileComparator.INSTANCE)
+        paths.sortedWith(VirtualFileComparator)
       }.onFailure { e ->
         when (e) {
           is ProcessCanceledException -> throw e
@@ -144,7 +144,7 @@ class AutoGroupProvider(private val project: Project) {
         // Add the current file
         if (currentFile !in paths) paths.add(0, currentFile)
 
-        paths.sortedWith(VirtualFileComparator.INSTANCE)
+        paths.sortedWith(VirtualFileComparator)
       }.onFailure { e ->
         when (e) {
           is ProcessCanceledException -> throw e

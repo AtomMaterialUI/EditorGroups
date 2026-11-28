@@ -142,8 +142,7 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
       val uniqueTabNameBuilder = UniqueTabNameBuilder(project)
       val namesByPath = uniqueTabNameBuilder.getNamesByPath(
         paths = links,
-        currentFile = null,
-        project = project
+        currentFile = null
       )
 
       for (link in links) {
