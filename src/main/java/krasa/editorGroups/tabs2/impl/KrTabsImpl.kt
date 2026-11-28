@@ -254,9 +254,9 @@ open class KrTabsImpl(
       else -> entryPointToolbar!!.component.preferredSize
     }
 
-  // Cache the tab size
+  // Visible + hidden, without building the sorted list
   override val tabCount: Int
-    get() = tabs.size
+    get() = visibleTabInfos.size + hiddenInfos.size
 
   // Whether we should sort the tabs alphabetically
   val isAlphabeticalMode: Boolean
@@ -918,7 +918,7 @@ open class KrTabsImpl(
    * @return Information about the added editor group tab.
    */
   private fun addTab(info: EditorGroupTabInfo, index: Int, fireEvents: Boolean): EditorGroupTabInfo {
-    if (addTabWithoutUpdating(tabInfo = info, index = index)) return tabs[tabs.indexOf(info)]
+    if (addTabWithoutUpdating(tabInfo = info, index = index)) return info
 
     updateAll(forcedRelayout = false)
     if (fireEvents && tabCount == 1) {
@@ -938,7 +938,7 @@ open class KrTabsImpl(
    * @return true if tab already exists and adding was not performed, false otherwise
    */
   private fun addTabWithoutUpdating(tabInfo: EditorGroupTabInfo, index: Int): Boolean {
-    if (tabs.contains(tabInfo)) return true
+    if (infoToPage.containsKey(tabInfo)) return true
 
     tabInfo.changeSupport.addPropertyChangeListener(this)
 
