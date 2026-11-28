@@ -401,9 +401,6 @@ open class KrTabsImpl(
       )
       MouseEventAdapter.redispatch(e, fakeScrollPane)
     }
-    // AWT listener
-    addMouseMotionAwtListener()
-
     isFocusTraversalPolicyProvider = true
     focusTraversalPolicy = object : LayoutFocusTraversalPolicy() {
       override fun getDefaultComponent(aContainer: Container): Component? = toFocus
@@ -412,14 +409,6 @@ open class KrTabsImpl(
     // Hide popup focus
     lazyUiDisposable(parent = parentDisposable, ui = this, child = this) { _, proj ->
       if (project == null && proj != null) project = proj
-
-      val listener = AWTEventListener { _: AWTEvent? ->
-        if (JBPopupFactory.getInstance().getChildPopups(this@KrTabsImpl).isEmpty()) {
-          processFocusChange()
-        }
-      }
-
-      Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.FOCUS_EVENT_MASK)
     }
 
     // Add client property to hide the tabs from the hierarchy
@@ -460,32 +449,34 @@ open class KrTabsImpl(
   /** Whether the scrollbar is adjusting. */
   internal fun isScrollBarAdjusting(): Boolean = scrollBar.valueIsAdjusting
 
-  /** Add an event listener to specify whether the mouse is inside the tabs area. */
-  private fun addMouseMotionAwtListener() {
-    val listener = AWTEventListener { event ->
-      val tabRectangle = lastLayoutPass?.headerRectangle ?: return@AWTEventListener
-
-      event as MouseEvent
-      val point = event.point
-      SwingUtilities.convertPointToScreen(point, event.component)
-
-      val rectangle = visibleRect.intersection(tabRectangle)
-      val p = rectangle.location
-      SwingUtilities.convertPointToScreen(p, this@KrTabsImpl)
-      rectangle.location = p
-
-      val inside = rectangle.contains(point)
-      if (inside == isMouseInsideTabsArea) return@AWTEventListener
-
-      isMouseInsideTabsArea = inside
-      scrollBarActivityTracker.cancelActivityTimer()
-
-      if (!inside) {
-        scrollBarActivityTracker.setRecentlyActive()
-      }
+  // Global AWT listeners, registered only while the component is displayable
+  private val focusAwtListener = AWTEventListener {
+    if (JBPopupFactory.getInstance().getChildPopups(this@KrTabsImpl).isEmpty()) {
+      processFocusChange()
     }
+  }
 
-    Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.MOUSE_MOTION_EVENT_MASK)
+  private val mouseMotionAwtListener = AWTEventListener { event ->
+    val tabRectangle = lastLayoutPass?.headerRectangle ?: return@AWTEventListener
+
+    event as MouseEvent
+    val point = event.point
+    SwingUtilities.convertPointToScreen(point, event.component)
+
+    val rectangle = visibleRect.intersection(tabRectangle)
+    val p = rectangle.location
+    SwingUtilities.convertPointToScreen(p, this@KrTabsImpl)
+    rectangle.location = p
+
+    val inside = rectangle.contains(point)
+    if (inside == isMouseInsideTabsArea) return@AWTEventListener
+
+    isMouseInsideTabsArea = inside
+    scrollBarActivityTracker.cancelActivityTimer()
+
+    if (!inside) {
+      scrollBarActivityTracker.setRecentlyActive()
+    }
   }
 
   // Tab border
@@ -605,6 +596,10 @@ open class KrTabsImpl(
   override fun addNotify() {
     super.addNotify()
 
+    Toolkit.getDefaultToolkit().apply {
+      addAWTEventListener(mouseMotionAwtListener, AWTEvent.MOUSE_MOTION_EVENT_MASK)
+      addAWTEventListener(focusAwtListener, AWTEvent.FOCUS_EVENT_MASK)
+    }
     scrollBarModel.addChangeListener(scrollBarChangeListener)
 
     if (deferredFocusRequest != null) {
@@ -653,6 +648,10 @@ open class KrTabsImpl(
 
     setFocused(false)
 
+    Toolkit.getDefaultToolkit().apply {
+      removeAWTEventListener(mouseMotionAwtListener)
+      removeAWTEventListener(focusAwtListener)
+    }
     scrollBarModel.removeChangeListener(scrollBarChangeListener)
   }
 
