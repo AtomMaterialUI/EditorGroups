@@ -1,7 +1,10 @@
 package krasa.editorGroups.services
 
+import com.intellij.ide.bookmark.BookmarkGroup
 import com.intellij.ide.bookmark.BookmarksManager
+import com.intellij.ide.bookmark.FileBookmark
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
@@ -26,22 +29,33 @@ class ExternalGroupProvider(private val project: Project) {
         .map { BookmarksGroup(it, project) }
     }
 
-  /** Get a Bookmark group by title. */
-  fun getBookmarkGroup(title: String): EditorGroup = bookmarkGroups.find { it.title == title } ?: EditorGroup.EMPTY
+  /** Get a Bookmark group by its bookmarks name. */
+  fun getBookmarkGroup(name: String): EditorGroup {
+    val group = BookmarksManager.getInstance(project)?.getGroup(name) ?: return EditorGroup.EMPTY
+    return BookmarksGroup(group, project)
+  }
 
   /** Find Bookmark groups that contain the file. */
   fun findGroups(currentFile: VirtualFile): List<BookmarksGroup> {
     val start = System.currentTimeMillis()
 
-    val bookmarkGroups = this.bookmarkGroups
-      .filter { it.containsLink(project, currentFile) }
+    // Only wrap (and load the links of) the groups that actually match
+    val bookmarkGroups = BookmarksManager.getInstance(project)?.groups.orEmpty()
+      .filter { it.contains(currentFile) }
+      .map { BookmarksGroup(it, project) }
 
     thisLogger().debug { "findGroups ${System.currentTimeMillis() - start}ms" } // NON-NLS
 
     return bookmarkGroups
   }
 
+  /** Whether a file bookmark points to [file], or to its parent folder. */
+  private fun BookmarkGroup.contains(file: VirtualFile): Boolean = getBookmarks().any { bookmark ->
+    val bookmarked = (bookmark as? FileBookmark)?.file ?: return@any false
+    bookmarked == file || (bookmarked.isDirectory && file.parent == bookmarked)
+  }
+
   companion object {
-    fun getInstance(project: Project): ExternalGroupProvider = project.getService(ExternalGroupProvider::class.java)
+    fun getInstance(project: Project): ExternalGroupProvider = project.service()
   }
 }

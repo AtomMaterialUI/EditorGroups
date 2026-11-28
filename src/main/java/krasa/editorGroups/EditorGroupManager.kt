@@ -139,7 +139,7 @@ class EditorGroupManager(private val project: Project) {
         // _refresh
         when (result) {
           is FolderGroup    -> result = autoGroupProvider.getFolderGroup(currentFile)
-          is BookmarksGroup -> result = externalGroupProvider.getBookmarkGroup(result.title)
+          is BookmarksGroup -> result = externalGroupProvider.getBookmarkGroup(result.bookmarkGroup?.name.orEmpty())
         }
       }
 
@@ -260,7 +260,7 @@ class EditorGroupManager(private val project: Project) {
 
           result is BookmarksGroup                                                         ->
             result =
-              externalGroupProvider.getBookmarkGroup(result.title)
+              externalGroupProvider.getBookmarkGroup(result.bookmarkGroup?.name.orEmpty())
         }
 
         // Last resort, try multigroup
