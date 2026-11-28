@@ -4,6 +4,8 @@ import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
@@ -14,9 +16,12 @@ import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.ui.ColoredListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
+import com.intellij.ui.CollectionListModel
+import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.TreeUIHelper
 import com.intellij.ui.components.JBList
 import com.intellij.ui.content.ContentFactory
+import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.ui.JBUI
 import krasa.editorGroups.EditorGroupManager
 import krasa.editorGroups.EditorGroupPanel
@@ -32,15 +37,15 @@ import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.JList
 import javax.swing.JPanel
-import javax.swing.SwingUtilities
 
 internal class EditorGroupsToolWindowFactory : ToolWindowFactory {
   override suspend fun isApplicableAsync(project: Project): Boolean = EditorGroupsSettings.instance.isShowToolWindow
 
   override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
     val panel = JPanel(BorderLayout())
-    val tabList = JBList<EditorGroupFileListProvider.FileEntry>()
-    panel.add(tabList, BorderLayout.CENTER)
+    val listModel = CollectionListModel<EditorGroupFileListProvider.FileEntry>()
+    val tabList = JBList(listModel)
+    panel.add(ScrollPaneFactory.createScrollPane(tabList), BorderLayout.CENTER)
 
     // Add action toolbar with RefreshAction and SwitchGroupAction
     val actionManager = ActionManager.getInstance()
@@ -51,6 +56,9 @@ internal class EditorGroupsToolWindowFactory : ToolWindowFactory {
     val actionToolbar: ActionToolbar = actionManager.createActionToolbar("EditorGroupsToolbar", actionGroup, true)
     actionToolbar.targetComponent = panel
     panel.add(actionToolbar.component, BorderLayout.NORTH)
+
+    // Updated on the EDT only, read by the renderer instead of querying the editors for every cell
+    var currentFile: VirtualFile? = null
 
     // Use ColoredListCellRenderer for native look and feel
     tabList.cellRenderer = object : ColoredListCellRenderer<EditorGroupFileListProvider.FileEntry>() {
@@ -63,8 +71,7 @@ internal class EditorGroupsToolWindowFactory : ToolWindowFactory {
       ) {
         if (value != null) {
           icon = value.icon
-          val currentFile = getCurrentFile(project)
-          val attrs = when (value.link.virtualFile) {
+          val attrs = when (value.file) {
             currentFile -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
             else        -> SimpleTextAttributes.REGULAR_ATTRIBUTES
           }
@@ -77,26 +84,40 @@ internal class EditorGroupsToolWindowFactory : ToolWindowFactory {
     }
 
     // Add speed search for quick filtering
-    TreeUIHelper.getInstance().installListSpeedSearch(tabList) { (_, displayName, _) -> displayName }
+    TreeUIHelper.getInstance().installListSpeedSearch(tabList) { it.displayName }
 
     fun updateTabs(selectCurrent: Boolean = true) {
-      ApplicationManager.getApplication().executeOnPooledThread {
-        val entries = EditorGroupFileListProvider.getFileEntries(project)
-        SwingUtilities.invokeLater {
-          tabList.setListData(entries.toTypedArray())
-          if (selectCurrent) {
-            val currentFile = getCurrentFile(project)
-            val idx = entries.indexOfFirst { (link, _, _) -> link.virtualFile == currentFile }
-            if (idx >= 0) tabList.selectedIndex = idx
-          }
+      ApplicationManager.getApplication().invokeLater({
+        val group = EditorGroupFileListProvider.getDisplayedGroup(project)
+        val file = getCurrentFile(project)
+        if (group == null) {
+          currentFile = file
+          listModel.removeAll()
+          return@invokeLater
         }
-      }
+
+        // Coalesced: a newer update cancels the pending one, so results can't arrive out of order
+        ReadAction.nonBlocking<List<EditorGroupFileListProvider.FileEntry>> {
+          EditorGroupFileListProvider.getFileEntries(project, group)
+        }
+          .coalesceBy(tabList)
+          .expireWith(toolWindow.disposable)
+          .finishOnUiThread(ModalityState.any()) { entries ->
+            currentFile = file
+            listModel.replaceAll(entries)
+            if (selectCurrent) {
+              val idx = entries.indexOfFirst { it.file == file }
+              if (idx >= 0) tabList.selectedIndex = idx
+            }
+          }
+          .submit(AppExecutorUtil.getAppExecutorService())
+      }, project.disposed)
     }
 
     updateTabs()
 
     // Listen for tab changes and update selection
-    val connect = project.messageBus.connect()
+    val connect = project.messageBus.connect(toolWindow.disposable)
 
     connect.subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, object : FileEditorManagerListener {
       override fun selectionChanged(event: FileEditorManagerEvent) {
@@ -115,25 +136,25 @@ internal class EditorGroupsToolWindowFactory : ToolWindowFactory {
     // Switch tab on click, only if not already open
     tabList.addMouseListener(object : MouseAdapter() {
       override fun mouseClicked(e: MouseEvent) {
-        if (e.clickCount == 1) {
-          val index = tabList.locationToIndex(e.point)
-          val (link, _, _) = tabList.model.getElementAt(index)
-          val panel = getCurrentEditorGroupPanel(project)
-          val virtualFile = link.virtualFile
-          val currentFile = getCurrentFile(project)
+        if (e.clickCount != 1) return
 
-          if (virtualFile != null && panel != null && virtualFile != currentFile) {
-            EditorGroupManager.getInstance(project).openGroupFile(
-              groupPanel = panel,
-              fileToOpen = virtualFile,
-              line = null,
-              newWindow = false,
-              newTab = false,
-              split = Splitters.NONE
-            )
-            // Update selection after switching
-            updateTabs()
-          }
+        // locationToIndex returns the closest cell, so make sure the click is actually on it
+        val index = tabList.locationToIndex(e.point)
+        if (index < 0 || tabList.getCellBounds(index, index)?.contains(e.point) != true) return
+
+        val virtualFile = listModel.getElementAt(index).file ?: return
+        val groupPanel = getCurrentEditorGroupPanel(project) ?: return
+
+        if (virtualFile != getCurrentFile(project)) {
+          // The selection change triggers the list update
+          EditorGroupManager.getInstance(project).openGroupFile(
+            groupPanel = groupPanel,
+            fileToOpen = virtualFile,
+            line = null,
+            newWindow = false,
+            newTab = false,
+            split = Splitters.NONE
+          )
         }
       }
     })
