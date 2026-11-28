@@ -391,6 +391,33 @@ class EditorGroupPanel(
       tabs.doLayout()
       tabs.scroll(myScrollOffset)
     }
+
+    loadTabDetailsAsync()
+  }
+
+  /** Resolves icons and file existence off the EDT for all tabs, then applies them in a single layout pass. */
+  private fun loadTabDetailsAsync() {
+    val infos = tabs.tabs.filterIsInstance<MyEditorGroupTabInfo>()
+    if (infos.isEmpty()) return
+
+    ApplicationManager.getApplication().executeOnPooledThread {
+      val details = infos.map { Triple(it, it.link.fileIcon, it.link.exists()) }
+
+      SwingUtilities.invokeLater {
+        if (disposed) return@invokeLater
+
+        tabs.bulkUpdate = true
+        try {
+          for ((info, icon, exists) in details) {
+            info.icon = icon
+            if (!exists) info.isEnabled = false
+          }
+        } finally {
+          tabs.bulkUpdate = false
+        }
+        tabs.revalidateAndRepaint(true)
+      }
+    }
   }
 
   /**
@@ -692,7 +719,7 @@ class EditorGroupPanel(
 
   /** Init refresh on the selected group. */
   private fun startRefreshing(interrupt: Boolean) {
-    thisLogger().debug("> startRefreshing interrupt=$interrupt", Exception("just for logging"))
+    thisLogger().debug("> startRefreshing interrupt=$interrupt")
 
     try {
       // Add a semaphore lock to prevent multiple refreshes
@@ -726,17 +753,6 @@ class EditorGroupPanel(
     try {
       // A reference to hold the editor group in question
       val editorGroupRef = Ref<EditorGroup>()
-      // Get the links of the current group
-      val displayedLinks = when {
-        currentDisplayedGroup != null -> currentDisplayedGroup.getLinks(project)
-        else                          -> listOf()
-      }
-
-      val isStub = when {
-        currentDisplayedGroup != null -> currentDisplayedGroup.isStub
-        else                          -> true
-      }
-
       // Create a refresh request and populate the editor group reference
       val refreshRequest = createRefreshRequest(editorGroupRef) ?: return
       val editorGroup = editorGroupRef.get()
@@ -750,8 +766,8 @@ class EditorGroupPanel(
         editorGroup === this.groupToBeRendered || editorGroup.equalsVisually(
           project = project,
           group = currentDisplayedGroup,
-          links = displayedLinks,
-          stub = isStub
+          links = currentDisplayedGroup?.getLinks(project) ?: listOf(),
+          stub = currentDisplayedGroup?.isStub ?: true
         )
         )
 
@@ -1047,20 +1063,11 @@ class EditorGroupPanel(
       // Placeholder icon
       icon = AllIcons.FileTypes.Any_type
 
-      // Disable the tab if the file does not exist
-      if (!link.exists()) isEnabled = false
-
       // Custom Names (for bookmarks, regexps, etc)
       val customName = link.customName ?: ""
       if (!customName.isBlank()) {
         text = customName
         tooltipText = "$name - ${link.path}" // NON-NLS
-      }
-
-      // Fetch the actual icon off the UI thread
-      ApplicationManager.getApplication().executeOnPooledThread {
-        val icon = link.fileIcon
-        SwingUtilities.invokeLater { this.icon = icon }
       }
     }
   }

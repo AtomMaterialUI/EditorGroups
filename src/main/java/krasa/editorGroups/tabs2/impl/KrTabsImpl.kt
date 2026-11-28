@@ -1747,8 +1747,30 @@ open class KrTabsImpl(
   }
 
   /** Removes all tabs from the current collection of tabs. */
+  @RequiresEdt
   override fun removeAllTabs() {
-    tabs.forEach { removeTab(it) }
+    val removed = tabs.toList()
+    if (removed.isEmpty()) return
+
+    popupInfo = null
+    lastLayoutPass?.visibleTabInfos?.clear()
+
+    for (info in removed) {
+      info.tabLabel?.let { remove(it) }
+      info.component?.let { if (it.parent === this) remove(it) }
+    }
+
+    visibleTabInfos.clear()
+    hiddenInfos.clear()
+    infoToPage.clear()
+    tabLabelAtMouse = null
+    mySelectedInfo = null
+    resetTabsCache()
+
+    removeDeferredNow()
+    updateEnabledState()
+    revalidateAndRepaint(true)
+    removed.forEach { fireTabRemoved(it) }
   }
 
   /**
