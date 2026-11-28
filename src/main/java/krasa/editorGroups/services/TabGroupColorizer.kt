@@ -4,6 +4,7 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.VirtualFile
 import krasa.editorGroups.EditorGroupManager
 import krasa.editorGroups.settings.EditorGroupsSettings
 
@@ -21,10 +22,8 @@ class TabGroupColorizer(private val project: Project) {
 
     FileEditorManagerEx.getInstanceEx(project).windows.forEach { window ->
       window.tabbedPane.tabs.tabs.forEach { tabInfo ->
-        val tabColor = when {
-          color != null && lastGroup.containsLink(project, tabInfo.text) -> color
-          else -> null
-        }
+        val file = tabInfo.`object` as? VirtualFile
+        val tabColor = color?.takeIf { file != null && lastGroup.containsLink(project, file) }
         tabInfo.setTabColor(tabColor)
       }
     }

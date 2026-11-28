@@ -253,7 +253,8 @@ class RegexGroupModel : BaseState() {
     @JvmStatic
     @Suppress("MagicNumber")
     fun deserialize(str: String): RegexGroupModel? {
-      val elements = str.split("|")
+      // The regex is the last element and may itself contain "|"
+      val elements = str.split("|", limit = 7)
 
       try {
         when {

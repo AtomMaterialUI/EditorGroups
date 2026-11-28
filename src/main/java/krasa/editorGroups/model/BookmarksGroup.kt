@@ -126,14 +126,7 @@ class BookmarksGroup(val bookmarkGroup: BookmarkGroup?, val project: Project) : 
     }
   }
 
-  override fun hashCode(): Int {
-    var result = id.hashCode()
-    result = 31 * result + links.hashCode()
-    result = 31 * result + title.hashCode()
-    result = 31 * result + isValid.hashCode()
-    result = 31 * result + name.hashCode()
-    return result
-  }
+  override fun hashCode(): Int = id.hashCode()
 
   class BookmarksGroupScope : NamedScope(
     BOOKMARKS_GROUP_SCOPE_ID,

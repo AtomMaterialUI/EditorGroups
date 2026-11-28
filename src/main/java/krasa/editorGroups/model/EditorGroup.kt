@@ -84,18 +84,6 @@ abstract class EditorGroup {
   }
 
   /**
-   * Checks if the given project contains a link with the specified current file path.
-   *
-   * @param project the project to check for links
-   * @param currentFilePath the path of the current file
-   * @return true if the project contains a link with the specified current file path, false otherwise
-   */
-  fun containsLink(project: Project, currentFilePath: String): Boolean {
-    val links = getLinks(project)
-    return links.any { it.path.contains(currentFilePath) }
-  }
-
-  /**
    * Checks if the given project contains a link with the specified current file.
    *
    * @param project the project to check for links
