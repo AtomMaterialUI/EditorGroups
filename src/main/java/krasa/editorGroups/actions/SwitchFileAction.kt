@@ -169,11 +169,12 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
       text = text
     )
 
-    val templatePresentation = action.getTemplatePresentation().clone()
     if (link.path == currentFile) {
-      templatePresentation.setEnabled(false)
-      templatePresentation.setText(message("action.current.text", text.toString()), false)
-      templatePresentation.setIcon(null)
+      action.templatePresentation.apply {
+        isEnabled = false
+        setText(message("action.current.text", text.toString()), false)
+        icon = null
+      }
     }
     return action
   }
@@ -187,7 +188,7 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
     private val virtualFile = link.virtualFile
 
     init {
-      getTemplatePresentation().clone().setEnabled(virtualFile != null && virtualFile.exists())
+      templatePresentation.isEnabled = virtualFile != null && virtualFile.exists()
     }
 
     override fun actionPerformed(e: AnActionEvent) {
