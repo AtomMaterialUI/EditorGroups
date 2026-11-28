@@ -424,7 +424,7 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
               displayedGroup = displayedGroup,
               targetGroup = group,
               project = project,
-              actionHandler = otherRegexGroupHandler(project)
+              actionHandler = otherRegexGroupHandler(project, group)
             )
           )
         }
@@ -439,15 +439,13 @@ class SwitchGroupAction : QuickSwitchSchemeAction(), DumbAware, CustomComponentA
   }
 
   // The group's files are only resolved once the user picks it, not when the popup is built
-  private fun otherRegexGroupHandler(project: Project) = object : Handler() {
+  private fun otherRegexGroupHandler(project: Project, group: RegexGroup) = object : Handler() {
     override fun run(editorGroup: EditorGroup) {
-      val regexGroup = (editorGroup as? RegexGroup)?.let {
-        RegexGroupProvider.getInstance(project).getRegexGroup(
-          group = it,
-          project = project,
-          currentFile = null
-        )
-      } ?: editorGroup
+      val regexGroup = RegexGroupProvider.getInstance(project).getRegexGroup(
+        group = group,
+        project = project,
+        currentFile = null
+      )
       otherGroupHandler(project).run(regexGroup)
     }
   }

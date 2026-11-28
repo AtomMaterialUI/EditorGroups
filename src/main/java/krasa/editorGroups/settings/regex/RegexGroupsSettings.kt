@@ -1,6 +1,8 @@
 package krasa.editorGroups.settings.regex
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.components.*
 import com.intellij.util.messages.Topic
 import krasa.editorGroups.extensions.RegexGroupEP
@@ -51,7 +53,10 @@ class RegexGroupsSettings : SimplePersistentStateComponent<RegexGroupsSettingsSt
           if (state.disabledExtensionIds.contains(id)) isEnabled = false
         }
       }
-    } catch (_: Exception) {
+    } catch (e: ProcessCanceledException) {
+      throw e
+    } catch (e: Exception) {
+      thisLogger().warn("Failed to load regex group extensions", e) // NON-NLS
       emptyList()
     }
   }
