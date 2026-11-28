@@ -8,7 +8,6 @@ import krasa.editorGroups.support.IconPathLoader
 import krasa.editorGroups.support.fromHex
 import krasa.editorGroups.support.generateColor
 import krasa.editorGroups.support.toHex
-import org.apache.commons.lang3.StringUtils
 import org.jetbrains.annotations.NonNls
 import java.awt.Color
 import java.util.*
@@ -123,6 +122,7 @@ class RegexGroupModel : BaseState() {
     false
   }
 
+  // The compiled pattern is immutable, so the copy shares it instead of recompiling the regex
   fun copy(): RegexGroupModel = from(
     name = myName,
     isEnabled = isEnabled,
@@ -136,13 +136,13 @@ class RegexGroupModel : BaseState() {
     description = description,
     icon = icon,
     iconPath = iconPath,
-  )
+  ).also { it.regexPattern = regexPattern }
 
-  fun isComparingGroup(groupIndex: Int): Boolean {
-    val notComparingGroupsIntArray = getNotComparingGroupsAsIntArray()
+  /** The last parsed [myNotComparingGroups], to avoid re-parsing it for every group index. */
+  @Transient
+  private var parsedNotComparingGroups: Pair<String, IntArray>? = null
 
-    return groupIndex !in notComparingGroupsIntArray
-  }
+  fun isComparingGroup(groupIndex: Int): Boolean = groupIndex !in getNotComparingGroupsAsIntArray()
 
   /**
    * Split the not comparing groups string and convert it to an int array.
@@ -151,24 +151,28 @@ class RegexGroupModel : BaseState() {
    * @return the int array
    */
   private fun getNotComparingGroupsAsIntArray(): IntArray {
-    if (StringUtils.isBlank(myNotComparingGroups)) return IntArray(0)
-
-    val split = myNotComparingGroups.split(",".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-    val size = split.size
-    val arr = IntArray(size)
-
-    @Suppress("ReplaceManualRangeWithIndicesCalls")
-    for (i in 0 until size) {
-      try {
-        var s = split[i]
-        if (StringUtils.isBlank(s)) s = "-1"
-        arr[i] = s.toInt()
-      } catch (e: Exception) {
-        thisLogger().error(e)
-        arr[i] = -1
-      }
+    val source = myNotComparingGroups
+    parsedNotComparingGroups?.let { (cachedSource, cachedArray) ->
+      if (cachedSource == source) return cachedArray
     }
-    return arr
+
+    val parsed = parseNotComparingGroups(source)
+    parsedNotComparingGroups = source to parsed
+    return parsed
+  }
+
+  private fun parseNotComparingGroups(source: String): IntArray {
+    if (source.isBlank()) return IntArray(0)
+
+    return source.split(",").dropLastWhile { it.isEmpty() }.map { element ->
+      when {
+        element.isBlank() -> -1
+        else              -> element.trim().toIntOrNull() ?: run {
+          thisLogger().warn("Invalid not comparing group '$element' in '$source'") // NON-NLS
+          -1
+        }
+      }
+    }.toIntArray()
   }
 
   override fun toString(): String = """

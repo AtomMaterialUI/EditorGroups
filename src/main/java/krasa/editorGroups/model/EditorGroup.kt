@@ -111,8 +111,9 @@ abstract class EditorGroup {
    * @return the first existing file, or null if not found
    */
   fun getFirstExistingFile(project: Project): VirtualFile? = getLinks(project)
-    .map { getFileByPath(it) }
-    .firstOrNull { it != null && it.exists() && !it.isDirectory }
+    .asSequence()
+    .mapNotNull { getFileByPath(it) }
+    .firstOrNull { it.exists() && !it.isDirectory }
 
   /**
    * Returns the tab title for the editor group.
