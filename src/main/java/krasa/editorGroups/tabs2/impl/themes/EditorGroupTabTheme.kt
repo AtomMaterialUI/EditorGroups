@@ -40,9 +40,6 @@ interface EditorGroupTabTheme {
   val underlinedTabInactiveBackground: Color?
   val underlinedTabInactiveForeground: Color?
 
-  // Colored tab
-  val inactiveColoredTabBackground: Color?
-
   // Font
   val fontSizeOffset: Int
     get() = 0

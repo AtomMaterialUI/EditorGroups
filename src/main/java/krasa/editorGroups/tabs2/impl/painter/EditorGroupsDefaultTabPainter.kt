@@ -20,35 +20,24 @@ open class EditorGroupsDefaultTabPainter(private val theme: EditorGroupTabTheme 
   override fun getBackgroundColor(): Color = theme.background
 
   @Suppress("detekt:CyclomaticComplexMethod", "detekt:NestedBlockDepth") // NON-NLS
-  override fun getCustomBackground(tabColor: Color?, selected: Boolean, active: Boolean, hovered: Boolean): Color? {
+  override fun getCustomBackground(selected: Boolean, active: Boolean, hovered: Boolean): Color? {
     var bg: Color? = null
 
     when {
       !selected -> {
-        // If the tab has a color, blend it with the inactive theme color
-        if (tabColor != null) {
-          bg = theme.inactiveColoredTabBackground?.let { inactive ->
-            ColorUtil.alphaBlending(inactive, tabColor)
-          } ?: tabColor
-        }
-
-        // If it is hovered, blend the background with the hover color
         if (hovered) {
-          when {
+          bg = when {
             active -> theme.hoverBackground
             else   -> theme.hoverInactiveBackground
-          }?.let { hover ->
-            bg = bg?.let { ColorUtil.alphaBlending(hover, it) } ?: hover
           }
         }
       }
 
       else      -> {
-        // Get the tab color, the selected tab or selected inactive
+        // The selected tab or selected inactive
         bg = when {
-          tabColor != null -> tabColor
-          active           -> theme.underlinedTabBackground
-          else             -> theme.underlinedTabInactiveBackground
+          active -> theme.underlinedTabBackground
+          else   -> theme.underlinedTabInactiveBackground
         }
 
         // If it's hovered, blend the background with the hover color
@@ -78,12 +67,10 @@ open class EditorGroupsDefaultTabPainter(private val theme: EditorGroupTabTheme 
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
     active: Boolean,
     hovered: Boolean
   ) {
     getCustomBackground(
-      tabColor = tabColor,
       selected = false,
       active = active,
       hovered = hovered
@@ -95,12 +82,10 @@ open class EditorGroupsDefaultTabPainter(private val theme: EditorGroupTabTheme 
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
     active: Boolean,
     hovered: Boolean
   ) {
     getCustomBackground(
-      tabColor = tabColor,
       selected = true,
       active = active,
       hovered = hovered

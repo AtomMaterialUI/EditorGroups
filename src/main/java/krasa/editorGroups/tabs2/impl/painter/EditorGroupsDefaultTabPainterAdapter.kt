@@ -28,7 +28,6 @@ class EditorGroupsDefaultTabPainterAdapter : EditorGroupsTabPainterAdapter {
         g = g2d,
         rect = rect,
         borderThickness = tabs.borderThickness,
-        tabColor = info.tabColor,
         active = tabs.isActiveTabs(info),
         hovered = isHovered
       )
@@ -41,8 +40,7 @@ class EditorGroupsDefaultTabPainterAdapter : EditorGroupsTabPainterAdapter {
           g = g2d,
           rect = rect,
           borderThickness = tabs.borderThickness,
-          tabColor = info.tabColor,
-          active = tabs.isActiveTabs(info),
+            active = tabs.isActiveTabs(info),
           hovered = isHovered
         )
       }

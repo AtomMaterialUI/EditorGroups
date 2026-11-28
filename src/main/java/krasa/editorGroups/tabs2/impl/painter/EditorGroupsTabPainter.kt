@@ -14,7 +14,7 @@ interface EditorGroupsTabPainter {
   fun getBackgroundColor(): Color
 
   /** Color that should be painted on top of [EditorGroupTabTheme.background]. */
-  fun getCustomBackground(tabColor: Color?, selected: Boolean, active: Boolean, hovered: Boolean): Color? = tabColor
+  fun getCustomBackground(selected: Boolean, active: Boolean, hovered: Boolean): Color? = null
 
   fun paintBorderLine(g: Graphics2D, thickness: Int, from: Point, to: Point)
 
@@ -25,7 +25,6 @@ interface EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
     active: Boolean,
     hovered: Boolean
   )
@@ -35,7 +34,6 @@ interface EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
     active: Boolean,
     hovered: Boolean
   )

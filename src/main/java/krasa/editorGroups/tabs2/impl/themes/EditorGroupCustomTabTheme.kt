@@ -49,9 +49,6 @@ open class EditorGroupCustomTabTheme : EditorGroupTabTheme {
   override val underlinedTabInactiveForeground: Color
     get() = EditorGroupsUI.underlinedTabForeground()
 
-  override val inactiveColoredTabBackground: Color?
-    get() = EditorGroupsUI.background()
-
   override val underlineArc: Int
     get() = EditorGroupsUI.underlineArc()
 

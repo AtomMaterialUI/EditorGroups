@@ -51,14 +51,12 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
     active: Boolean,
     hovered: Boolean
   ) {
     paintTab(
       g = g,
       rect = rect,
-      tabColor = tabColor,
       active = active,
       selected = false,
       hovered = hovered
@@ -70,14 +68,12 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
     active: Boolean,
     hovered: Boolean
   ) {
     paintTab(
       g = g,
       rect = rect,
-      tabColor = tabColor,
       active = active,
       selected = true,
       hovered = hovered
@@ -97,7 +93,6 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
   fun paintTab(
     g: Graphics2D,
     rect: Rectangle,
-    tabColor: Color?,
     active: Boolean,
     selected: Boolean,
     hovered: Boolean
@@ -114,12 +109,6 @@ internal open class RoundedTabPainter : EditorGroupsTabPainter {
       arc,
       arc
     )
-
-    // Paint tab bg color
-    if (tabColor != null) {
-      g.color = ColorUtil.withAlpha(tabColor, theme.roundTabOpacity.toDouble())
-      g.fill(shape)
-    }
 
     val (fill, draw) = getColors(
       active = active,

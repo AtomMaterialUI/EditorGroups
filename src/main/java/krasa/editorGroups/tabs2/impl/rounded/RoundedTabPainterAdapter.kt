@@ -51,7 +51,6 @@ class RoundedTabPainterAdapter : EditorGroupsTabPainterAdapter {
       (tabPainter as RoundedTabPainter).paintTab(
         g = g2d,
         rect = accentedRect,
-        tabColor = info.tabColor,
         active = active,
         selected = isSelected,
         hovered = isHovered

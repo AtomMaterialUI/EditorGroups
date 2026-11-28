@@ -68,9 +68,6 @@ open class EditorGroupDefaultTabTheme : EditorGroupTabTheme {
   override val underlinedTabInactiveForeground: Color
     get() = globalScheme.getAttributes(EditorColors.TAB_SELECTED_INACTIVE).foregroundColor ?: underlinedTabForeground
 
-  override val inactiveColoredTabBackground: Color
-    get() = JBUI.CurrentTheme.EditorTabs.inactiveColoredFileBackground()
-
   override val fontSizeOffset: Int
     get() = JBUI.getInt(JBUI.CurrentTheme.EditorTabs.fontSizeOffsetKey(), 0)
 

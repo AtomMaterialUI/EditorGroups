@@ -892,8 +892,7 @@ open class KrTabsImpl(
           (textLabel ?: return).clear()
           (tabInfo ?: return).coloredText.appendToComponent(textLabel ?: return)
 
-          val customBackground = tabInfo.tabColor
-          myRendererComponent.background = customBackground ?: JBUI.CurrentTheme.Popup.BACKGROUND
+          myRendererComponent.background = JBUI.CurrentTheme.Popup.BACKGROUND
 
           ClientProperty.put(component ?: return, SELECTED_KEY, if (tabInfo == selectedInfo) true else null)
           (component ?: return).invalidate()
@@ -1234,9 +1233,6 @@ open class KrTabsImpl(
   override fun propertyChange(evt: PropertyChangeEvent) {
     val tabInfo = evt.source as EditorGroupTabInfo
     when (evt.propertyName) {
-      EditorGroupTabInfo.ACTION_GROUP -> relayout(forced = false, layoutNow = false)
-      EditorGroupTabInfo.COMPONENT    -> relayout(forced = true, layoutNow = false)
-
       EditorGroupTabInfo.TEXT         -> {
         updateText(tabInfo)
         revalidateAndRepaint(layoutNow = true)
@@ -1246,8 +1242,6 @@ open class KrTabsImpl(
         updateIcon(tabInfo)
         revalidateAndRepaint(layoutNow = true)
       }
-
-      EditorGroupTabInfo.TAB_COLOR    -> revalidateAndRepaint(layoutNow = true)
 
       EditorGroupTabInfo.HIDDEN       -> {
         updateHiddenState()
