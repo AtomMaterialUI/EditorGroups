@@ -4,6 +4,7 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectCoreUtil
 import com.intellij.openapi.vfs.VirtualFile
@@ -90,11 +91,14 @@ class AutoGroupProvider(private val project: Project) {
 
       val groupSizeLimit = EditorGroupsSettings.instance.groupSizeLimit
 
+      // The current file always counts towards the limit
+      paths.add(currentFile)
+
       // collect all files, within the limit
       for (file in filesByName) {
-        if (shouldSkipFile(file)) continue
+        if (file == currentFile || shouldSkipFile(file)) continue
 
-        if (paths.size == groupSizeLimit) {
+        if (paths.size >= groupSizeLimit) {
           notifyTooManyFiles()
           LOG.warn("<collectFilesByName: too many results for $name = ${filesByName.size}") // NON-NLS
           break
@@ -102,17 +106,16 @@ class AutoGroupProvider(private val project: Project) {
 
         paths.add(file)
       }
-
-      // Add the current file
-      if (currentFile !in paths) paths.add(0, currentFile)
     } catch (e: ProcessCanceledException) {
       throw e
     } catch (e: Exception) {
-      LOG.error(e)
+      // Dumb mode is an expected state, not an error
+      if (e !is IndexNotReadyException) LOG.error(e)
 
       val vf = LightVirtualFile(INDEXING)
       vf.isValid = false
 
+      paths.clear()
       paths.add(vf)
     }
 
