@@ -10,15 +10,14 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.tabs.JBTabsEx
 import com.intellij.ui.tabs.TabInfo
 import com.intellij.ui.tabs.TabsListener
-import com.intellij.ui.tabs.impl.JBTabsImpl
 import krasa.editorGroups.services.TabGroupColors
 import java.util.*
+import javax.swing.JComponent
 
 /**
  * Decorates the tab labels of a Tab Group with a [TabGroupBorder], without
  * touching the tab background color (so File Colors keep working).
- * All access to the internal tab label classes is kept here and fails
- * silently.
+ * Uses only the public [JBTabsEx.getTabLabel] API and fails silently.
  */
 @Service(Service.Level.PROJECT)
 class TabGroupDecorator(private val project: Project) : Disposable {
@@ -66,7 +65,7 @@ class TabGroupDecorator(private val project: Project) : Disposable {
       val tabKeys = infos.map { info -> (info.`object` as? VirtualFile)?.path?.let { keys[it] } }
 
       infos.forEachIndexed { index, info ->
-        val label = (tabs as? JBTabsImpl)?.getTabLabel(info) ?: return@forEachIndexed
+        val label = tabs.getTabLabel(info) as? JComponent ?: return@forEachIndexed
         val original = when (val current = label.border) {
           is TabGroupBorder -> current.original
           else              -> current

@@ -42,7 +42,7 @@ Use **Clear Tab Groups** in the same menu to remove the decoration (the tab orde
 Notes:
 
 - Tab order and decorations are not persisted across IDE restarts.
-- The decoration is painted on the IDE's internal tab labels, so it may look different or stop working on some IDE builds.
+- The decoration is a border painted on the tab labels returned by the public tabs API, so it may look slightly different depending on the IDE theme and build.
 - A tab group here only exists among open tabs and is distinct from an Editor Group (the files shown in the panel).
 
 ### Group by Regex (Advanced)
