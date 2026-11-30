@@ -12,6 +12,7 @@ import krasa.editorGroups.messages.EditorGroupsBundle.message
 import krasa.editorGroups.services.ExternalGroupProvider
 import krasa.editorGroups.services.TabGroupColors
 import krasa.editorGroups.support.getNameWithoutTypeAndExt
+import krasa.editorGroups.tabs.TabGroupDecorator
 
 abstract class ReorderTabsAction(
   private val textKey: String,
@@ -48,8 +49,9 @@ abstract class ReorderTabsAction(
   }
 
   /**
-   * Tints the tabs sharing a key (two or more tabs); tabs with no shared key
-   * are left uncolored.
+   * Decorates the tabs sharing a key (two or more tabs) as a Tab Group;
+   * tabs with no shared key are left undecorated. The tab background is
+   * untouched.
    */
   private fun colorize(project: Project, tabs: JBTabsEx, keys: Map<String, String>) {
     val sizes = keys.values.groupingBy { it }.eachCount()
@@ -63,18 +65,8 @@ abstract class ReorderTabsAction(
       }
     }.toMap()
 
-    val colors = TabGroupColors.getInstance(project)
-    val previous = colors.paths()
-    colors.assign(groupKeys)
-
-    val manager = FileEditorManagerEx.getInstanceEx(project)
-    tabs.tabs.forEach { info ->
-      val file = info.`object` as? VirtualFile ?: return@forEach
-      if (file.path in previous || file.path in groupKeys) {
-        info.setTabColor(colors.getColor(file.path))
-        manager.updateFilePresentation(file)
-      }
-    }
+    TabGroupColors.getInstance(project).assign(groupKeys)
+    TabGroupDecorator.getInstance(project).apply(tabs, groupKeys)
   }
 
   private fun getWindow(e: AnActionEvent) =

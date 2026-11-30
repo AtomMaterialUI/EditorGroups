@@ -32,16 +32,17 @@ Show all files and line bookmarks from your bookmark groups.
 
 ![Group by Bookmarked Files](docs/assets/bookmarks.png)
 
-### Reorder and Tint Open Tabs
+### Reorder and Decorate Open Tabs
 
 Right-click an editor tab and open **Reorder Tabs** to group the open tabs of the current editor window by parent folder, filename, logical name or bookmark group.
-Tabs that share a key are placed next to each other and tinted with a shared color; tabs alone in their key are left uncolored.
-Use **Clear Tab Groups** in the same menu to remove the tints (the tab order is not restored).
+Tabs that share a key are placed next to each other and joined by a colored bar along the bottom of the tabs, with rounded ends on the first and last tab, like a tab group in Chrome; tabs alone in their key are left undecorated.
+The tab background is not changed, so the IDE's File Colors keep working.
+Use **Clear Tab Groups** in the same menu to remove the decoration (the tab order is not restored).
 
 Notes:
 
-- Tab order and tints are not persisted across IDE restarts.
-- A Chrome-style border around a group of tabs is a possible follow-up; it needs internal IDE tab painter APIs, so tabs are tinted using the public tab color API instead.
+- Tab order and decorations are not persisted across IDE restarts.
+- The decoration is painted on the IDE's internal tab labels, so it may look different or stop working on some IDE builds.
 - A tab group here only exists among open tabs and is distinct from an Editor Group (the files shown in the panel).
 
 ### Group by Regex (Advanced)
