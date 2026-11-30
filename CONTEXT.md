@@ -45,5 +45,5 @@ The plugin's set of related files that are navigable together from the panel, re
 _Avoid_: Tab Group, cluster
 
 **Tab Group**:
-A set of two or more currently open editor tabs that share the same key under the chosen Reorder action (parent folder, filename, logical name or bookmark group). The Reorder actions place them adjacent and tint them with a shared color. Exists only among open tabs and is rebuilt each time a Reorder action runs.
+A set of two or more currently open editor tabs that share the same key under the chosen Reorder action (parent folder, filename, logical name or bookmark group). The Reorder actions place them adjacent and decorate their tab labels with a connected, shared-color bar (rounded caps on the first and last tab) without changing the tab background, so File Colors keep working. Exists only among open tabs and is rebuilt each time a Reorder action runs.
 _Avoid_: Editor Group, tab cluster, tab bundle
