@@ -45,13 +45,5 @@ The plugin's set of related files that are navigable together from the panel, re
 _Avoid_: Tab Group, cluster
 
 **Tab Group**:
-A set of currently open editor tabs made adjacent and visually shared in color because their files resolve to the same Displayed Group. Exists only among open tabs and is built on demand by the user.
+A set of two or more currently open editor tabs that share the same key under the chosen Reorder action (parent folder, filename, logical name or bookmark group). The Reorder actions place them adjacent and tint them with a shared color. Exists only among open tabs and is rebuilt each time a Reorder action runs.
 _Avoid_: Editor Group, tab cluster, tab bundle
-
-**Displayed Group**:
-The Editor Group that decides a file's Tab Group when the file belongs to several Editor Groups: an explicit group (custom, regex or bookmark) if one exists, otherwise the auto group last shown.
-_Avoid_: Primary group, owner group
-
-**Ungrouped Tab**:
-An open tab that is alone in its Displayed Group or has no group. It belongs to no Tab Group and is placed after all Tab Groups.
-_Avoid_: Orphan tab, loose tab
