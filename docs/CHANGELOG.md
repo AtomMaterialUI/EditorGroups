@@ -8,10 +8,14 @@
 
 ### Removals
 
+### Other
+
+## 5.2.0 - 2026-11-30
+
+### Removals
+
 - Removed the dead custom `@group.*` file index, the Reindex actions (`ctrl alt F3`) and related notifications
 - Removed the "Colorize Tabs" feature (setting, toggle action and tab coloring)
-
-### Other
 
 ## 5.1.0
 
