@@ -29,13 +29,13 @@ class TabGroupColors {
 
   companion object {
     private val PALETTE = listOf(
-      JBColor(Color(0xD6E4FF), Color(0x2F4468)),
-      JBColor(Color(0xD9F2D9), Color(0x2F5A33)),
-      JBColor(Color(0xFFE8CC), Color(0x6B4A22)),
-      JBColor(Color(0xF3D9F5), Color(0x5A2F63)),
-      JBColor(Color(0xFFD9D9), Color(0x6B2F2F)),
-      JBColor(Color(0xD9F2F2), Color(0x2F5A5A)),
-      JBColor(Color(0xF5F2CC), Color(0x5A5628))
+      JBColor(Color(0xA8C8FF), Color(0x35588F)),
+      JBColor(Color(0xA8E0A8), Color(0x2F7A38)),
+      JBColor(Color(0xFFCF9A), Color(0x8F5E1F)),
+      JBColor(Color(0xE3A8EB), Color(0x7A3590)),
+      JBColor(Color(0xFFA8A8), Color(0x8F3535)),
+      JBColor(Color(0xA8E0E0), Color(0x2F7A7A)),
+      JBColor(Color(0xEDE48F), Color(0x7A7228))
     )
 
     fun getInstance(project: Project): TabGroupColors = project.service()
