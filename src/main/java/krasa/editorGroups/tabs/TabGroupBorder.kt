@@ -1,6 +1,7 @@
 package krasa.editorGroups.tabs
 
 import com.intellij.util.ui.JBUI
+import java.awt.BasicStroke
 import java.awt.Color
 import java.awt.Component
 import java.awt.Graphics
@@ -10,12 +11,14 @@ import java.awt.RenderingHints
 import java.awt.geom.RoundRectangle2D
 import javax.swing.border.Border
 
-/** Position of a tab inside its Tab Group, used to draw rounded caps. */
+/** Position of a tab inside its Tab Group, used to draw the rounded caps of the bubble. */
 enum class TabGroupPosition { START, MIDDLE, END }
 
 /**
- * Paints a colored bar along the bottom of a tab, with rounded ends on the
- * first and last tab of a Tab Group, so the group reads as one bracket.
+ * Paints a translucent rounded "bubble" behind the tabs of a Tab Group. Each
+ * tab paints its slice of one pill that spans the whole group: rounded caps
+ * on the first and last tab, open ends between neighbouring tabs. The fill is
+ * translucent, so the tab background (e.g. File Colors) stays visible.
  * Insets and the rest of the painting are delegated to [original].
  */
 class TabGroupBorder(
@@ -23,32 +26,34 @@ class TabGroupBorder(
   private val color: Color,
   private val position: TabGroupPosition
 ) : Border {
-  private val thickness get() = JBUI.scale(BAR_HEIGHT)
-
   override fun paintBorder(c: Component, g: Graphics, x: Int, y: Int, width: Int, height: Int) {
     original?.paintBorder(c, g, x, y, width, height)
 
-    val g2 = g.create() as Graphics2D
+    val g2 = g.create(x, y, width, height) as Graphics2D
     try {
       g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-      g2.color = color
+      g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE)
 
-      val round = thickness.toDouble()
-      val left = if (position == TabGroupPosition.START) x + JBUI.scale(GAP) else x
-      val right = if (position == TabGroupPosition.END) x + width - JBUI.scale(GAP) else x + width
-      val top = y + height - thickness
-      val barWidth = right - left
+      val gap = JBUI.scale(GAP).toDouble()
+      val inset = JBUI.scale(INSET_V).toDouble()
+      val w = width.toDouble()
+      val bubbleHeight = height - 2 * inset
+      if (bubbleHeight <= 0) return
 
-      val shape = RoundRectangle2D.Double(left.toDouble(), top.toDouble(), barWidth.toDouble(), round, round, round)
+      // The pill is laid out in this tab's coordinates and extended past the
+      // edges that continue into a neighbour; the graphics clip trims it.
+      val left = if (position == TabGroupPosition.START) gap else -w
+      val right = if (position == TabGroupPosition.END) w - gap else 2 * w
+      val shape = RoundRectangle2D.Double(
+        left + 0.5, inset + 0.5, right - left - 1.0, bubbleHeight - 1.0, bubbleHeight, bubbleHeight
+      )
+
+      g2.color = withAlpha(color, FILL_ALPHA)
       g2.fill(shape)
 
-      // Square off the ends that continue into a neighbouring tab.
-      if (position == TabGroupPosition.MIDDLE || position == TabGroupPosition.END) {
-        g2.fillRect(left, top, thickness, thickness)
-      }
-      if (position == TabGroupPosition.MIDDLE || position == TabGroupPosition.START) {
-        g2.fillRect(right - thickness, top, thickness, thickness)
-      }
+      g2.stroke = BasicStroke(JBUI.scale(1).toFloat())
+      g2.color = withAlpha(color, OUTLINE_ALPHA)
+      g2.draw(shape)
     } finally {
       g2.dispose()
     }
@@ -58,8 +63,12 @@ class TabGroupBorder(
 
   override fun isBorderOpaque(): Boolean = false
 
+  private fun withAlpha(color: Color, alpha: Int) = Color(color.red, color.green, color.blue, alpha)
+
   private companion object {
-    const val BAR_HEIGHT = 3
     const val GAP = 2
+    const val INSET_V = 3
+    const val FILL_ALPHA = 70
+    const val OUTLINE_ALPHA = 200
   }
 }

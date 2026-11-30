@@ -35,14 +35,14 @@ Show all files and line bookmarks from your bookmark groups.
 ### Reorder and Decorate Open Tabs
 
 Right-click an editor tab and open **Reorder Tabs** to group the open tabs of the current editor window by parent folder, filename, logical name or bookmark group.
-Tabs that share a key are placed next to each other and joined by a colored bar along the bottom of the tabs, with rounded ends on the first and last tab, like a tab group in Chrome; tabs alone in their key are left undecorated.
-The tab background is not changed, so the IDE's File Colors keep working.
+Tabs that share a key are placed next to each other and wrapped in a translucent, colored rounded bubble spanning the whole group, like a tab group in Chrome; tabs alone in their key are left undecorated.
+The tab background is not changed (the bubble is translucent), so the IDE's File Colors keep working.
 Use **Clear Tab Groups** in the same menu to remove the decoration (the tab order is not restored).
 
 Notes:
 
 - Tab order and decorations are not persisted across IDE restarts.
-- The decoration is a border painted on the tab labels returned by the public tabs API, so it may look slightly different depending on the IDE theme and build.
+- The bubble is painted by a border on the tab labels returned by the public tabs API, so it may look slightly different depending on the IDE theme and build.
 - A tab group here only exists among open tabs and is distinct from an Editor Group (the files shown in the panel).
 
 ### Group by Regex (Advanced)
