@@ -14,20 +14,11 @@ import krasa.editorGroups.services.TabGroupColors
 import java.util.*
 import javax.swing.JComponent
 
-/**
- * Decorates the tab labels of a Tab Group with a [TabGroupBorder], without
- * touching the tab background color (so File Colors keep working).
- * Uses only the public [JBTabsEx.getTabLabel] API and fails silently.
- */
 @Service(Service.Level.PROJECT)
 class TabGroupDecorator(private val project: Project) : Disposable {
   private val groupKeys = WeakHashMap<JBTabsEx, Map<String, String>>()
   private val listening = WeakHashMap<JBTabsEx, Boolean>()
 
-  /**
-   * Decorates the tabs; [keys] maps a file path to its Tab Group key (only
-   * files in a Tab Group).
-   */
   fun apply(tabs: JBTabsEx, keys: Map<String, String>) {
     groupKeys[tabs] = keys
     listen(tabs)
