@@ -333,9 +333,6 @@
                 <action id="krasa.editorGroups.ReorderTabsByBookmarks"
                         class="krasa.editorGroups.actions.ReorderTabsByBookmarksAction"
                         icon="AllIcons.General.Pin_tab"/>
-                <action id="krasa.editorGroups.GroupOpenTabs"
-                        class="krasa.editorGroups.actions.GroupOpenTabsAction"
-                        icon="AllIcons.Actions.GroupBy"/>
             </group>
 
             <separator/>
