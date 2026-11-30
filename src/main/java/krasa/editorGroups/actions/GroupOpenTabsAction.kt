@@ -14,6 +14,7 @@ import krasa.editorGroups.model.AutoGroup
 import krasa.editorGroups.model.HidePanelGroup
 import krasa.editorGroups.services.ExternalGroupProvider
 import krasa.editorGroups.services.RegexGroupProvider
+import krasa.editorGroups.services.TabGroupColors
 import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.Notifications
 import krasa.editorGroups.support.TabGroupOrdering
@@ -39,8 +40,9 @@ class GroupOpenTabsAction : EditorGroupsAction() {
     val infos = tabs.tabs
     val files = infos.mapNotNull { it.`object` as? VirtualFile }
 
+    val keys: Map<String, String?>
     val ordered = try {
-      val keys = files.associate { it.path to displayedGroupKey(project, it) }
+      keys = files.associate { it.path to displayedGroupKey(project, it) }
       TabGroupOrdering.order(files) { keys[it.path] }
     } catch (_: IndexNotReadyException) {
       Notifications.showWarning(message("notification.content.groupOpenTabs.indexNotReady"))
@@ -56,6 +58,17 @@ class GroupOpenTabsAction : EditorGroupsAction() {
         (info.`object` as? VirtualFile)?.let { rank[it.path] } ?: Int.MAX_VALUE
       }
     )
+
+    val sizes = keys.values.filterNotNull().groupingBy { it }.eachCount()
+    val tabGroupKeys = keys.entries
+      .filter { (_, key) -> key != null && (sizes[key] ?: 0) > 1 }
+      .associate { (path, key) -> path to key!! }
+    val colors = TabGroupColors.getInstance(project)
+    val previous = colors.paths()
+    colors.assign(tabGroupKeys)
+
+    val manager = FileEditorManagerEx.getInstanceEx(project)
+    files.filter { it.path in previous || it.path in tabGroupKeys }.forEach { manager.updateFilePresentation(it) }
   }
 
   /**

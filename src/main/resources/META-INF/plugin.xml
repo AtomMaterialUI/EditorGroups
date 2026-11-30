@@ -178,6 +178,7 @@
     </extensions>
 
     <extensions defaultExtensionNs="com.intellij">
+        <editorTabColorProvider implementation="krasa.editorGroups.tabs.TabGroupColorProvider"/>
         <notificationGroup id="Editor Groups" displayType="BALLOON" bundle="messages.EditorGroupsBundle"
                            key="notification.group.editor.groups"/>
 
