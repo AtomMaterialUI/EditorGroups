@@ -333,6 +333,10 @@
                 <action id="krasa.editorGroups.ReorderTabsByBookmarks"
                         class="krasa.editorGroups.actions.ReorderTabsByBookmarksAction"
                         icon="AllIcons.General.Pin_tab"/>
+                <separator/>
+                <action id="krasa.editorGroups.ClearTabGroups"
+                        class="krasa.editorGroups.actions.ClearTabGroupsAction"
+                        icon="AllIcons.Actions.GC"/>
             </group>
 
             <separator/>
