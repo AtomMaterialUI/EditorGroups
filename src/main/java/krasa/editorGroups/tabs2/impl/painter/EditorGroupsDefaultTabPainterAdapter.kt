@@ -12,6 +12,8 @@ class EditorGroupsDefaultTabPainterAdapter : EditorGroupsTabPainterAdapter {
   override val tabPainter: EditorGroupsTabPainter
     get() = EditorGroupsTabPainter.DEFAULT
 
+  override val firstTabOffset: Int = 0
+
   private val magicOffset = 1
 
   override fun paintBackground(label: EditorGroupTabLabel, g: Graphics, tabs: KrTabsImpl) {
@@ -28,8 +30,6 @@ class EditorGroupsDefaultTabPainterAdapter : EditorGroupsTabPainterAdapter {
         g = g2d,
         rect = rect,
         borderThickness = tabs.borderThickness,
-        tabColor = info.tabColor,
-        active = tabs.isActiveTabs(info),
         hovered = isHovered
       )
 
@@ -41,8 +41,6 @@ class EditorGroupsDefaultTabPainterAdapter : EditorGroupsTabPainterAdapter {
           g = g2d,
           rect = rect,
           borderThickness = tabs.borderThickness,
-          tabColor = info.tabColor,
-          active = tabs.isActiveTabs(info),
           hovered = isHovered
         )
       }

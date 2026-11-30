@@ -13,8 +13,6 @@ open class EditorGroupCustomTabTheme : EditorGroupTabTheme {
   override val underlineColor: Color
     get() = EditorGroupsUI.underlineColor()
 
-  override val inactiveUnderlineColor: Color
-    get() = EditorGroupsUI.inactiveUnderlineColor()
 
   override val hoverBackground: Color
     get() = EditorGroupsUI.hoverBackground()
@@ -22,8 +20,6 @@ open class EditorGroupCustomTabTheme : EditorGroupTabTheme {
   override val hoverSelectedBackground: Color
     get() = EditorGroupsUI.hoverSelectedBackground()
 
-  override val hoverSelectedInactiveBackground: Color
-    get() = EditorGroupsUI.hoverSelectedInactiveBackground()
 
   override val hoverBorderColor: Color?
     get() = EditorGroupsUI.hoverBorderColor()
@@ -40,17 +36,8 @@ open class EditorGroupCustomTabTheme : EditorGroupTabTheme {
   override val underlineHeight: Int
     get() = EditorGroupsUI.underlineHeight()
 
-  override val hoverInactiveBackground: Color?
-    get() = EditorGroupsUI.hoverInactiveBackground()
 
-  override val underlinedTabInactiveBackground: Color?
-    get() = EditorGroupsUI.underlinedTabBackground()
 
-  override val underlinedTabInactiveForeground: Color
-    get() = EditorGroupsUI.underlinedTabForeground()
-
-  override val inactiveColoredTabBackground: Color?
-    get() = EditorGroupsUI.background()
 
   override val underlineArc: Int
     get() = EditorGroupsUI.underlineArc()

@@ -3,6 +3,7 @@ package krasa.editorGroups.listeners
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
+import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorManager
@@ -21,7 +22,7 @@ import javax.swing.SwingConstants.TOP
 class EditorGroupsPanelBuilder {
   fun addPanelToEditor(manager: FileEditorManager, file: VirtualFile) {
     val project = manager.project
-    thisLogger().debug(">fileOpenedSync [$file]") // NON-NLS
+    thisLogger().debug { ">fileOpenedSync [$file]" } // NON-NLS
 
     val fileToOpen = unwrapPreview(file) ?: return
     val editorGroupManager = EditorGroupManager.getInstance(project)
@@ -43,9 +44,9 @@ class EditorGroupsPanelBuilder {
         fileEditor = fileEditor
       )
 
-      thisLogger().debug(
+      thisLogger().debug {
         "<fileOpenedSync EditorGroupPanel created, file=$fileToOpen in ${System.currentTimeMillis() - start}ms, fileEditor=$fileEditor" // NON-NLS
-      )
+      }
     }
   }
 
@@ -60,7 +61,7 @@ class EditorGroupsPanelBuilder {
    */
   fun createPanel(project: Project, manager: FileEditorManager, file: VirtualFile, switchRequest: SwitchRequest?, fileEditor: FileEditor) {
     if (!fileEditor.isValid) {
-      thisLogger().debug(">createPanel: fileEditor already disposed") // NON-NLS
+      thisLogger().debug { ">createPanel: fileEditor already disposed" } // NON-NLS
       return
     }
 
@@ -98,7 +99,7 @@ class EditorGroupsPanelBuilder {
                 when (panel.currentTabPlacement) {
                   TOP    -> manager.addTopComponent(fileEditor, panel.root)
                   BOTTOM -> manager.addBottomComponent(fileEditor, panel.root)
-                  else   -> thisLogger().warn("Unsupported tab placement: $panel.currentTabPlacement") // NON-NLS
+                  else   -> thisLogger().warn("Unsupported tab placement: ${panel.currentTabPlacement}") // NON-NLS
                 }
 
                 panel.updateTabPlacement()
@@ -110,7 +111,7 @@ class EditorGroupsPanelBuilder {
   }
 
   companion object {
-    @JvmStatic
-    val instance: EditorGroupsPanelBuilder by lazy { service<EditorGroupsPanelBuilder>() }
+    val instance: EditorGroupsPanelBuilder
+      get() = service()
   }
 }

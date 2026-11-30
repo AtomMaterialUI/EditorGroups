@@ -36,7 +36,7 @@ import krasa.editorGroups.tabs2.border.EditorGroupsTabsBorder
 import krasa.editorGroups.tabs2.impl.painter.EditorGroupsDefaultTabPainterAdapter
 import krasa.editorGroups.tabs2.impl.painter.EditorGroupsTabPainter
 import krasa.editorGroups.tabs2.impl.painter.EditorGroupsTabPainterAdapter
-import krasa.editorGroups.tabs2.impl.rounded.KrRoundedTabsPainterProvider
+import krasa.editorGroups.tabs2.impl.rounded.RoundedTabPainterAdapter
 import krasa.editorGroups.tabs2.impl.singleRow.EditorGroupsLayoutPassInfo
 import krasa.editorGroups.tabs2.impl.singleRow.EditorGroupsScrollableSingleRowLayout
 import krasa.editorGroups.tabs2.impl.singleRow.EditorGroupsSingleRowLayout
@@ -68,7 +68,7 @@ open class KrTabsImpl(
   private var project: Project?,
   private val parentDisposable: Disposable,
 ) : JComponent(),
-  EditorGroupsTabsEx,
+  EditorGroupsTabsBase,
   PropertyChangeListener,
   UiDataProvider,
   PopupMenuListener,
@@ -90,6 +90,13 @@ open class KrTabsImpl(
 
   // TODO correct to selectedInfo
   var mySelectedInfo: EditorGroupTabInfo? = null
+    set(value) {
+      field = value
+      isSelectedVisible = null
+    }
+
+  // Cached "mySelectedInfo is in visibleTabInfos", reset whenever either of them changes
+  private var isSelectedVisible: Boolean? = null
 
   // The more tabs toolbar
   var moreToolbar: ActionToolbar? = null
@@ -116,9 +123,6 @@ open class KrTabsImpl(
 
   // Listeners
   private val tabListeners = ContainerUtil.createLockFreeCopyOnWriteList<EditorGroupsTabsListener>()
-
-  // Whether the tab panel is focused
-  private var isFocused = false
 
   // Provider for the popup group
   private var popupGroupSupplier: (() -> ActionGroup)? = null
@@ -183,15 +187,17 @@ open class KrTabsImpl(
   // deferred focus request
   private var deferredFocusRequest: Runnable? = null
 
-  // First tab offset
-  internal var firstTabOffset = 0
+  // First tab offset, provided by the painter
+  internal val firstTabOffset: Int
+    get() = tabPainterAdapter.firstTabOffset
 
   /** The tab painter adapter. */
   @JvmField
-  internal val tabPainterAdapter: EditorGroupsTabPainterAdapter = createTabPainterAdapter()
+  internal val tabPainterAdapter: EditorGroupsTabPainterAdapter = RoundedTabPainterAdapter()
 
   /** The tab painter. */
-  val tabPainter: EditorGroupsTabPainter = tabPainterAdapter.tabPainter
+  val tabPainter: EditorGroupsTabPainter
+    get() = tabPainterAdapter.tabPainter
 
   // Needed for scroll
   var isMouseInsideTabsArea: Boolean = false
@@ -236,7 +242,7 @@ open class KrTabsImpl(
     get() = -tabBorder.thickness
 
   // is empty visible
-  override val isEmptyVisible: Boolean
+  val isEmptyVisible: Boolean
     get() = visibleTabInfos.isEmpty()
 
   val entryPointPreferredSize: Dimension
@@ -245,13 +251,9 @@ open class KrTabsImpl(
       else -> entryPointToolbar!!.component.preferredSize
     }
 
-  // Cache the tab size
+  // Visible + hidden, without building the sorted list
   override val tabCount: Int
-    get() = tabs.size
-
-  // Whether we should sort the tabs alphabetically
-  val isAlphabeticalMode: Boolean
-    get() = true // TODO add setting for it
+    get() = visibleTabInfos.size + hiddenInfos.size
 
   /** The list of tabs. */
   override var tabs: List<EditorGroupTabInfo>
@@ -264,9 +266,7 @@ open class KrTabsImpl(
         result.add(getIndexInHiddenInfos(tabInfo), tabInfo)
       }
 
-      if (isAlphabeticalMode) {
-        sortTabsAlphabetically(result)
-      }
+      sortTabsAlphabetically(result)
 
       this.allTabs = result
       return result
@@ -276,6 +276,7 @@ open class KrTabsImpl(
         tab.changeSupport.addPropertyChangeListener(this)
 
         val label = createTabLabel(tab)
+        attachMouseListeners(label)
         label.setText(tab.coloredText)
         label.toolTipText = tab.tooltipText
         label.setIcon(tab.icon)
@@ -298,9 +299,9 @@ open class KrTabsImpl(
   override val selectedInfo: EditorGroupTabInfo?
     get() = when {
       oldSelection != null                     -> oldSelection
-      mySelectedInfo == null                   -> visibleTabInfos.firstOrNull()
-      visibleTabInfos.contains(mySelectedInfo) -> mySelectedInfo
-      else                                     -> null
+      mySelectedInfo == null -> visibleTabInfos.firstOrNull()
+      isSelectedVisible ?: visibleTabInfos.contains(mySelectedInfo).also { isSelectedVisible = it } -> mySelectedInfo
+      else                   -> null
     }
 
   var position: EditorGroupsTabsPosition = EditorGroupsTabsPosition.TOP
@@ -326,7 +327,7 @@ open class KrTabsImpl(
 
   init {
     isOpaque = true
-    background = tabPainter.getBackgroundColor()
+    background = tabPainter.backgroundColor
     border = tabBorder
     // reset decorations
     setUiDecorator(null)
@@ -399,9 +400,6 @@ open class KrTabsImpl(
       )
       MouseEventAdapter.redispatch(e, fakeScrollPane)
     }
-    // AWT listener
-    addMouseMotionAwtListener()
-
     isFocusTraversalPolicyProvider = true
     focusTraversalPolicy = object : LayoutFocusTraversalPolicy() {
       override fun getDefaultComponent(aContainer: Container): Component? = toFocus
@@ -410,14 +408,6 @@ open class KrTabsImpl(
     // Hide popup focus
     lazyUiDisposable(parent = parentDisposable, ui = this, child = this) { _, proj ->
       if (project == null && proj != null) project = proj
-
-      val listener = AWTEventListener { _: AWTEvent? ->
-        if (JBPopupFactory.getInstance().getChildPopups(this@KrTabsImpl).isEmpty()) {
-          processFocusChange()
-        }
-      }
-
-      Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.FOCUS_EVENT_MASK)
     }
 
     // Add client property to hide the tabs from the hierarchy
@@ -458,40 +448,32 @@ open class KrTabsImpl(
   /** Whether the scrollbar is adjusting. */
   internal fun isScrollBarAdjusting(): Boolean = scrollBar.valueIsAdjusting
 
-  /** Add an event listener to specify whether the mouse is inside the tabs area. */
-  private fun addMouseMotionAwtListener() {
-    val listener = AWTEventListener { event ->
-      val tabRectangle = lastLayoutPass?.headerRectangle ?: return@AWTEventListener
+  // Global AWT listener, registered only while the component is displayable
+  private val mouseMotionAwtListener = AWTEventListener { event ->
+    val tabRectangle = lastLayoutPass?.headerRectangle ?: return@AWTEventListener
 
-      event as MouseEvent
-      val point = event.point
-      SwingUtilities.convertPointToScreen(point, event.component)
+    event as MouseEvent
+    val point = event.point
+    SwingUtilities.convertPointToScreen(point, event.component)
 
-      val rectangle = visibleRect.intersection(tabRectangle)
-      val p = rectangle.location
-      SwingUtilities.convertPointToScreen(p, this@KrTabsImpl)
-      rectangle.location = p
+    val rectangle = visibleRect.intersection(tabRectangle)
+    val p = rectangle.location
+    SwingUtilities.convertPointToScreen(p, this@KrTabsImpl)
+    rectangle.location = p
 
-      val inside = rectangle.contains(point)
-      if (inside == isMouseInsideTabsArea) return@AWTEventListener
+    val inside = rectangle.contains(point)
+    if (inside == isMouseInsideTabsArea) return@AWTEventListener
 
-      isMouseInsideTabsArea = inside
-      scrollBarActivityTracker.cancelActivityTimer()
+    isMouseInsideTabsArea = inside
+    scrollBarActivityTracker.cancelActivityTimer()
 
-      if (!inside) {
-        scrollBarActivityTracker.setRecentlyActive()
-      }
+    if (!inside) {
+      scrollBarActivityTracker.setRecentlyActive()
     }
-
-    Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.MOUSE_MOTION_EVENT_MASK)
   }
 
   // Tab border
   protected fun createTabBorder(): EditorGroupsTabsBorder = EditorGroupsTabsBorder(this)
-
-  // Tab painter adapter
-  protected open fun createTabPainterAdapter(): EditorGroupsTabPainterAdapter =
-    KrRoundedTabsPainterProvider.getInstance()?.createTabPainter() ?: EditorGroupsDefaultTabPainterAdapter()
 
   /** Check whether the current position is inside the tabs area (for scrolling) */
   private fun isInsideTabsArea(y: Int): Boolean {
@@ -567,39 +549,11 @@ open class KrTabsImpl(
   /** Whether the tab is hovered. */
   fun isHoveredTab(label: EditorGroupTabLabel?): Boolean = label != null && label === tabLabelAtMouse
 
-  /** Whether the tab panel is active. */
-  open fun isActiveTabs(info: EditorGroupTabInfo?): Boolean = UIUtil.isFocusAncestor(this)
-
   /** Reset tabs cache. */
   @RequiresEdt
   fun resetTabsCache() {
     allTabs = null
-  }
-
-  /**
-   * Handles changes in focus for the component.
-   *
-   * This method determines if the current focus owner is the component itself or a descendant of the component. If so, it sets the
-   * component as focused. Otherwise, it sets the component as not focused.
-   *
-   * It first retrieves the current focus owner using the KeyboardFocusManager. If the focus owner is null, it marks the component as not
-   * focused and returns.
-   *
-   * If the component itself or one of its descendants holds the focus, it sets the focused state to true. Otherwise, it sets the focused
-   * state to false.
-   */
-  private fun processFocusChange() {
-    val owner = KeyboardFocusManager.getCurrentKeyboardFocusManager().focusOwner
-    if (owner == null) {
-      setFocused(false)
-      return
-    }
-
-    if (owner === this || SwingUtilities.isDescendingFrom(owner, this)) {
-      setFocused(focused = true)
-    } else {
-      setFocused(focused = false)
-    }
+    isSelectedVisible = null
   }
 
   /**
@@ -610,6 +564,7 @@ open class KrTabsImpl(
   override fun addNotify() {
     super.addNotify()
 
+    Toolkit.getDefaultToolkit().addAWTEventListener(mouseMotionAwtListener, AWTEvent.MOUSE_MOTION_EVENT_MASK)
     scrollBarModel.addChangeListener(scrollBarChangeListener)
 
     if (deferredFocusRequest != null) {
@@ -656,8 +611,7 @@ open class KrTabsImpl(
       removeNotifyInProgress = false
     }
 
-    setFocused(false)
-
+    Toolkit.getDefaultToolkit().removeAWTEventListener(mouseMotionAwtListener)
     scrollBarModel.removeChangeListener(scrollBarChangeListener)
   }
 
@@ -711,36 +665,13 @@ open class KrTabsImpl(
    * @param deltaHeight the change in the height of the component's layout
    */
   fun layoutComp(passInfo: EditorGroupsSingleRowPassInfo, deltaX: Int, deltaY: Int, deltaWidth: Int, deltaHeight: Int) {
-    val hToolbar = passInfo.hToolbar?.get()
-
-    when {
-      hToolbar != null -> {
-        val toolbarHeight = hToolbar.preferredSize.height
-        val compRect = layoutComp(
-          componentX = deltaX,
-          componentY = toolbarHeight + deltaY,
-          component = passInfo.component?.get() ?: return,
-          deltaWidth = deltaWidth,
-          deltaHeight = deltaHeight
-        )
-
-        layout(
-          component = hToolbar,
-          x = compRect.x,
-          y = compRect.y - toolbarHeight,
-          width = compRect.width,
-          height = toolbarHeight
-        )
-      }
-
-      else             -> layoutComp(
-        componentX = deltaX,
-        componentY = deltaY,
-        component = passInfo.component?.get() ?: return,
-        deltaWidth = deltaWidth,
-        deltaHeight = deltaHeight
-      )
-    }
+    layoutComp(
+      componentX = deltaX,
+      componentY = deltaY,
+      component = passInfo.component?.get() ?: return,
+      deltaWidth = deltaWidth,
+      deltaHeight = deltaHeight
+    )
   }
 
   /**
@@ -776,11 +707,6 @@ open class KrTabsImpl(
     layout(component = component, bounds = Rectangle(x, y, width, height))
 
   /** Set the offset of the first tab. */
-  override fun setFirstTabOffset(offset: Int): EditorGroupTabsPresentation {
-    this.firstTabOffset = offset
-    return this
-  }
-
   /** Whether we need to show the more tabs button. */
   override fun canShowMorePopup(): Boolean {
     val rect = lastLayoutPass?.moreRect
@@ -847,7 +773,7 @@ open class KrTabsImpl(
 
               val padding = JBUI.scale(2)
               val arc = JBUI.scale(4)
-              val theme: EditorGroupTabTheme = tabPainter.getTabTheme()
+              val theme: EditorGroupTabTheme = tabPainter.tabTheme
 
               val rect = Rectangle(x, y + padding, theme.underlineHeight, height - padding * 2)
 
@@ -892,8 +818,7 @@ open class KrTabsImpl(
           (textLabel ?: return).clear()
           (tabInfo ?: return).coloredText.appendToComponent(textLabel ?: return)
 
-          val customBackground = tabInfo.tabColor
-          myRendererComponent.background = customBackground ?: JBUI.CurrentTheme.Popup.BACKGROUND
+          myRendererComponent.background = JBUI.CurrentTheme.Popup.BACKGROUND
 
           ClientProperty.put(component ?: return, SELECTED_KEY, if (tabInfo == selectedInfo) true else null)
           (component ?: return).invalidate()
@@ -933,7 +858,7 @@ open class KrTabsImpl(
   override fun addTab(info: EditorGroupTabInfo, index: Int): EditorGroupTabInfo = addTab(info = info, index = index, fireEvents = true)
 
   /** Add a tab silently at the given index (e.g. do not fire events) */
-  override fun addTabSilently(info: EditorGroupTabInfo, index: Int): EditorGroupTabInfo =
+  fun addTabSilently(info: EditorGroupTabInfo, index: Int): EditorGroupTabInfo =
     addTab(info = info, index = index, fireEvents = false)
 
   /**
@@ -945,7 +870,7 @@ open class KrTabsImpl(
    * @return Information about the added editor group tab.
    */
   private fun addTab(info: EditorGroupTabInfo, index: Int, fireEvents: Boolean): EditorGroupTabInfo {
-    if (addTabWithoutUpdating(tabInfo = info, index = index)) return tabs[tabs.indexOf(info)]
+    if (addTabWithoutUpdating(tabInfo = info, index = index)) return info
 
     updateAll(forcedRelayout = false)
     if (fireEvents && tabCount == 1) {
@@ -965,12 +890,13 @@ open class KrTabsImpl(
    * @return true if tab already exists and adding was not performed, false otherwise
    */
   private fun addTabWithoutUpdating(tabInfo: EditorGroupTabInfo, index: Int): Boolean {
-    if (tabs.contains(tabInfo)) return true
+    if (infoToPage.containsKey(tabInfo)) return true
 
     tabInfo.changeSupport.addPropertyChangeListener(this)
 
     // Create the tab label
     val label = createTabLabel(tabInfo)
+    attachMouseListeners(label)
     label.setText(tabInfo.coloredText)
     label.toolTipText = tabInfo.tooltipText
     label.setIcon(tabInfo.icon)
@@ -1019,7 +945,6 @@ open class KrTabsImpl(
     mySelectedInfo = toSelect
     updateContainer(forced = forcedRelayout, layoutNow = false)
     removeDeferred()
-    updateListeners()
     updateEnabledState()
   }
 
@@ -1234,9 +1159,6 @@ open class KrTabsImpl(
   override fun propertyChange(evt: PropertyChangeEvent) {
     val tabInfo = evt.source as EditorGroupTabInfo
     when (evt.propertyName) {
-      EditorGroupTabInfo.ACTION_GROUP -> relayout(forced = false, layoutNow = false)
-      EditorGroupTabInfo.COMPONENT    -> relayout(forced = true, layoutNow = false)
-
       EditorGroupTabInfo.TEXT         -> {
         updateText(tabInfo)
         revalidateAndRepaint(layoutNow = true)
@@ -1246,8 +1168,6 @@ open class KrTabsImpl(
         updateIcon(tabInfo)
         revalidateAndRepaint(layoutNow = true)
       }
-
-      EditorGroupTabInfo.TAB_COLOR    -> revalidateAndRepaint(layoutNow = true)
 
       EditorGroupTabInfo.HIDDEN       -> {
         updateHiddenState()
@@ -1364,7 +1284,7 @@ open class KrTabsImpl(
   }
 
   /** Returns the tab to select after removal. */
-  override fun getToSelectOnRemoveOf(info: EditorGroupTabInfo): EditorGroupTabInfo? {
+  fun getToSelectOnRemoveOf(info: EditorGroupTabInfo): EditorGroupTabInfo? {
     if (!visibleTabInfos.contains(info) || mySelectedInfo != info || visibleTabInfos.size == 1) return null
 
     val index = visibleTabInfos.indexOf(info)
@@ -1561,11 +1481,7 @@ open class KrTabsImpl(
 
   /** Compute the header fit size. */
   private fun computeHeaderFitSize(): Dimension {
-    val max = computeMaxSize()
-    return Dimension(
-      size.width,
-      max(max.label.height, max.toolbar.height).coerceAtLeast(0)
-    )
+    return Dimension(size.width, computeMaxLabelHeight())
   }
 
   override fun setInnerInsets(innerInsets: Insets): EditorGroupTabsPresentation {
@@ -1619,18 +1535,9 @@ open class KrTabsImpl(
   /** Draw the tab border. */
   protected fun drawBorder(g: Graphics): Unit = tabBorder.paintBorder(this, g, 0, 0, width, height)
 
-  /** Find the max label size of all labels. */
-  private fun computeMaxSize(): MaxHolder {
-    val max = MaxHolder()
-
-    for (tab in visibleTabInfos) {
-      val label = tab.tabLabel ?: continue
-      max.label.height = max.label.height.coerceAtLeast(label.preferredSize.height)
-      max.label.width = max.label.width.coerceAtLeast(label.preferredSize.width)
-    }
-
-    return max
-  }
+  /** Find the max label height of all labels. */
+  private fun computeMaxLabelHeight(): Int =
+    visibleTabInfos.maxOfOrNull { it.tabLabel?.preferredSize?.height ?: 0 }?.coerceAtLeast(0) ?: 0
 
   /** Get the minimum size. */
   override fun getMinimumSize(): Dimension = computeSize({ it.minimumSize }, 1)
@@ -1813,7 +1720,6 @@ open class KrTabsImpl(
     // Clear other states
     updateContainer(forced = false, layoutNow = false)
     removeDeferred()
-    updateListeners()
     updateEnabledState()
   }
 
@@ -1841,8 +1747,30 @@ open class KrTabsImpl(
   }
 
   /** Removes all tabs from the current collection of tabs. */
+  @RequiresEdt
   override fun removeAllTabs() {
-    tabs.forEach { removeTab(it) }
+    val removed = tabs.toList()
+    if (removed.isEmpty()) return
+
+    popupInfo = null
+    lastLayoutPass?.visibleTabInfos?.clear()
+
+    for (info in removed) {
+      info.tabLabel?.let { remove(it) }
+      info.component?.let { if (it.parent === this) remove(it) }
+    }
+
+    visibleTabInfos.clear()
+    hiddenInfos.clear()
+    infoToPage.clear()
+    tabLabelAtMouse = null
+    mySelectedInfo = null
+    resetTabsCache()
+
+    removeDeferredNow()
+    updateEnabledState()
+    revalidateAndRepaint(true)
+    removed.forEach { fireTabRemoved(it) }
   }
 
   /**
@@ -1900,51 +1828,39 @@ open class KrTabsImpl(
   }
 
   override fun addTabMouseListener(listener: MouseListener): EditorGroupsTabsBase {
-    removeListeners()
     tabMouseListeners.add(listener)
-    addListeners()
+    allLabels().forEach { attachMouseListener(it, listener) }
     return this
   }
 
   override fun removeTabMouseListener(listener: MouseListener): KrTabsImpl {
-    removeListeners()
     tabMouseListeners.remove(listener)
-    addListeners()
+    allLabels().forEach { detachMouseListener(it, listener) }
     return this
   }
 
   override fun getComponent(): JComponent = this
 
-  /** Adds mouse listeners to the tab labels of all visible tab info objects. */
-  private fun addListeners() {
-    for (tabInfo in visibleTabInfos) {
-      val label = tabInfo.tabLabel ?: continue
-      for (listener in tabMouseListeners) {
-        when (listener) {
-          is MouseListener       -> label.addMouseListener(listener)
-          is MouseMotionListener -> label.addMouseMotionListener(listener)
-        }
-      }
+  private fun allLabels(): Sequence<EditorGroupTabLabel> =
+    (visibleTabInfos.asSequence() + hiddenInfos.keys.asSequence()).mapNotNull { it.tabLabel }
+
+  private fun attachMouseListener(label: EditorGroupTabLabel, listener: EventListener) {
+    when (listener) {
+      is MouseListener       -> label.addMouseListener(listener)
+      is MouseMotionListener -> label.addMouseMotionListener(listener)
     }
   }
 
-  /** Removes all mouse and mouse motion listeners from the tab labels of the currently visible tab information objects. */
-  private fun removeListeners() {
-    for (tabInfo in visibleTabInfos) {
-      val label = tabInfo.tabLabel ?: continue
-      for (eachListener in tabMouseListeners) {
-        when (eachListener) {
-          is MouseListener       -> label.removeMouseListener(eachListener)
-          is MouseMotionListener -> label.removeMouseMotionListener(eachListener)
-        }
-      }
+  private fun detachMouseListener(label: EditorGroupTabLabel, listener: EventListener) {
+    when (listener) {
+      is MouseListener       -> label.removeMouseListener(listener)
+      is MouseMotionListener -> label.removeMouseMotionListener(listener)
     }
   }
 
-  /** Re-adds listeners. */
-  private fun updateListeners() {
-    removeListeners()
-    addListeners()
+  // Registered once per label, when the label is created
+  private fun attachMouseListeners(label: EditorGroupTabLabel) {
+    tabMouseListeners.forEach { attachMouseListener(label, it) }
   }
 
   /** Add a listener. */
@@ -1964,13 +1880,6 @@ open class KrTabsImpl(
   override fun setSelectionChangeHandler(handler: EditorGroupsTabsBase.SelectionChangeHandler): EditorGroupsTabsBase {
     selectionChangeHandler = handler
     return this
-  }
-
-  /** Set the focused state. */
-  fun setFocused(focused: Boolean) {
-    if (isFocused == focused) return
-
-    isFocused = focused
   }
 
   /** Index Of delegate. */
@@ -2024,7 +1933,7 @@ open class KrTabsImpl(
   }
 
   /** Sorts the tabs using the provided comparator. */
-  override fun sortTabs(comparator: Comparator<EditorGroupTabInfo>) {
+  fun sortTabs(comparator: Comparator<EditorGroupTabInfo>) {
     visibleTabInfos.sortWith(comparator)
     resetTabsCache()
     relayout(forced = true, layoutNow = false)
@@ -2387,14 +2296,6 @@ open class KrTabsImpl(
     override fun getIconFor(tabInfo: EditorGroupTabInfo): Icon? = tabInfo.icon
 
     override fun getTextFor(tabInfo: EditorGroupTabInfo): String = tabInfo.text
-  }
-
-  private class MaxHolder {
-    @JvmField
-    val label = Dimension()
-
-    @JvmField
-    val toolbar = Dimension()
   }
 
   private inner class ScrollBarActivityTracker {

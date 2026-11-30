@@ -12,7 +12,6 @@ interface EditorGroupTabTheme {
   val background: Color
   val borderColor: Color
   val underlineColor: Color
-  val inactiveUnderlineColor: Color
 
   // Hover
   val hoverBackground: Color
@@ -20,10 +19,6 @@ interface EditorGroupTabTheme {
   val hoverSelectedBackground: Color
     get() = hoverBackground
 
-  val hoverSelectedInactiveBackground: Color
-    get() = hoverBackground
-
-  val hoverInactiveBackground: Color?
   val hoverBorderColor: Color?
 
   // Selected tab
@@ -35,13 +30,6 @@ interface EditorGroupTabTheme {
   val underlineHeight: Int
   val underlineArc: Int
     get() = 0
-
-  // Inactive tab
-  val underlinedTabInactiveBackground: Color?
-  val underlinedTabInactiveForeground: Color?
-
-  // Colored tab
-  val inactiveColoredTabBackground: Color?
 
   // Font
   val fontSizeOffset: Int

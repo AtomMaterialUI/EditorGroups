@@ -1,6 +1,6 @@
 package krasa.editorGroups.listeners
 
-import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
@@ -8,7 +8,6 @@ import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.vfs.VirtualFile
 import krasa.editorGroups.EditorGroupManager
 import krasa.editorGroups.EditorGroupPanel
-import krasa.editorGroups.services.TabGroupColorizer
 
 class EditorGroupsEditorManagerListener : FileEditorManagerListener {
   override fun fileOpened(manager: FileEditorManager, file: VirtualFile) {
@@ -19,7 +18,7 @@ class EditorGroupsEditorManagerListener : FileEditorManagerListener {
   /** When a tab is selected, refresh the editor group panel. */
   override fun selectionChanged(event: FileEditorManagerEvent) {
     val project = event.manager.project
-    thisLogger().debug("selectionChanged $event") // NON-NLS
+    thisLogger().debug { "selectionChanged $event" } // NON-NLS
     val fileEditor = event.newEditor ?: return
 
     val panel = fileEditor.getUserData(EditorGroupPanel.EDITOR_PANEL) ?: return
@@ -35,10 +34,6 @@ class EditorGroupsEditorManagerListener : FileEditorManagerListener {
       panel.refreshOnSelectionChanged(false, switchingGroup, scrollOffset)
     } else {
       panel.refreshPane(false, null)
-    }
-
-    ApplicationManager.getApplication().invokeLater {
-      TabGroupColorizer.getInstance(project).refreshTabs()
     }
   }
 }

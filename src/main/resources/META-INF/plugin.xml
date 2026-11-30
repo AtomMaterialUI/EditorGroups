@@ -182,7 +182,6 @@
                            key="notification.group.editor.groups"/>
 
         <!-- Indices -->
-        <fileBasedIndex implementation="krasa.editorGroups.index.EditorGroupIndex"/>
         <fileBasedIndex implementation="krasa.editorGroups.index.FilenameWithoutExtensionIndex"/>
 
         <!-- Settings -->
@@ -200,11 +199,6 @@
 
         <search.optionContributor implementation="krasa.editorGroups.settings.EditorGroupsOptionContributor"/>
         <search.topHitProvider implementation="krasa.editorGroups.settings.EditorGroupsTopHitProvider"/>
-
-
-        <!-- Rounded Tabs (Islands) -->
-        <applicationService serviceInterface="krasa.editorGroups.tabs2.impl.rounded.KrRoundedTabsPainterProvider"
-                            serviceImplementation="krasa.editorGroups.tabs2.impl.rounded.RoundedTabsPainterProvider"/>
 
         <toolWindow id="Editor Groups"
                     anchor="right"
@@ -294,19 +288,6 @@
 
             <separator/>
 
-            <action id="krasa.editorGroups.ReindexThisFile"
-                    class="krasa.editorGroups.actions.ReindexThisFileAction"
-                    icon="AllIcons.General.InlineRefreshHover">
-                <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt F3"/>
-            </action>
-
-            <action id="krasa.editorGroups.Reindex"
-                    class="krasa.editorGroups.actions.ReindexAction"
-                    icon="AllIcons.General.Reset">
-            </action>
-
-            <separator/>
-
             <action id="krasa.editorGroups.ToggleToolWindow"
                     class="krasa.editorGroups.actions.ToggleToolWindowAction"
                     icon="AllIcons.General.HideToolWindow"/>
@@ -370,10 +351,6 @@
             <action id="krasa.editorGroups.ToggleCompactModeGroupsAction"
                     class="krasa.editorGroups.actions.ToggleCompactModeGroupsAction"
                     icon="AllIcons.Actions.Collapseall"/>
-
-            <action id="krasa.editorGroups.ToggleColorizeGroupsAction"
-                    class="krasa.editorGroups.actions.ToggleColorizeGroupsAction"
-                    icon="AllIcons.Actions.Colors"/>
 
             <action id="krasa.editorGroups.TogglePanelVisibility"
                     icon="AllIcons.Actions.ToggleVisibility"

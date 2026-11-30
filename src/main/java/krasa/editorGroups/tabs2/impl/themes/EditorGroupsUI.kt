@@ -22,11 +22,6 @@ object EditorGroupsUI {
     defaultTheme.underlineHeight
   )
 
-  fun inactiveUnderlineColor(): Color {
-    val named = UIManager.getColor("EditorGroupsTabs.inactiveUnderlineColor")
-    return named ?: defaultTheme.inactiveUnderlineColor
-  }
-
   fun borderColor(): Color {
     val named = UIManager.getColor("EditorGroupsTabs.borderColor")
     return named ?: defaultTheme.borderColor
@@ -42,19 +37,9 @@ object EditorGroupsUI {
     return named ?: defaultTheme.hoverBackground
   }
 
-  fun hoverInactiveBackground(): Color {
-    val named = UIManager.getColor("EditorGroupsTabs.hoverInactiveBackground")
-    return named ?: defaultTheme.hoverInactiveBackground
-  }
-
   fun hoverSelectedBackground(): Color {
     val named = UIManager.getColor("EditorGroupsTabs.hoverSelectedBackground")
     return named ?: defaultTheme.hoverSelectedBackground
-  }
-
-  fun hoverSelectedInactiveBackground(): Color {
-    val named = UIManager.getColor("EditorGroupsTabs.hoverSelectedInactiveBackground")
-    return named ?: defaultTheme.hoverSelectedInactiveBackground
   }
 
   fun hoverBorderColor(): Color {

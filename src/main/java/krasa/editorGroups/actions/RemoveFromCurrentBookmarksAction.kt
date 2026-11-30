@@ -37,7 +37,7 @@ class RemoveFromCurrentBookmarksAction : EditorGroupsAction() {
     // The files to remove
     val filesToRemove = CommonDataKeys.VIRTUAL_FILE_ARRAY.getData(e.dataContext)
     if (filesToRemove.isNullOrEmpty()) return
-    val filesToRemoveSet = mutableSetOf(*filesToRemove)
+    val selectedFiles = filesToRemove.toSet()
 
     // Find the current bookmark group in the bookmarks manager
     val groupTitle = bookmarkGroup.name
@@ -45,22 +45,22 @@ class RemoveFromCurrentBookmarksAction : EditorGroupsAction() {
     val bookmarkGroupToEdit = bookmarkManager.groups.find { it.name == groupTitle }
 
     if (bookmarkGroupToEdit == null) {
-      notifyFail(groupTitle, filesToRemoveSet)
+      notifyFail(groupTitle, selectedFiles)
       return
     }
 
     // Remove the files from the bookmarks group
-    bookmarkGroupToEdit.getBookmarks().forEach { bookmark ->
-      if (bookmark !is FileBookmark) return@forEach
-
-      if (filesToRemove.contains(bookmark.file)) {
+    val filesToRemoveSet = mutableSetOf<VirtualFile>()
+    // Iterate over a copy, since removing a bookmark modifies the group
+    bookmarkGroupToEdit.getBookmarks().toList().forEach { bookmark ->
+      if (bookmark is FileBookmark && bookmark.file in selectedFiles) {
         filesToRemoveSet.add(bookmark.file)
         bookmarkGroupToEdit.remove(bookmark)
       }
     }
 
     if (filesToRemoveSet.isEmpty()) {
-      notifyFail(groupTitle, filesToRemoveSet)
+      notifyFail(groupTitle, selectedFiles)
       return
     }
 
@@ -74,7 +74,7 @@ class RemoveFromCurrentBookmarksAction : EditorGroupsAction() {
     Notifications.notifySimple(message("removed.from.0.1", groupTitle, filesToRemoveSet))
   }
 
-  private fun notifyFail(name: String, selected: MutableSet<VirtualFile>) {
+  private fun notifyFail(name: String, selected: Set<VirtualFile>) {
     showWarning(message("unable.to.remove.from.the.current.bookmark.group.file.0.from.1", selected, name))
   }
 

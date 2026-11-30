@@ -5,12 +5,14 @@ import com.intellij.ui.JBColor
 import com.intellij.util.ui.ColorIcon
 import org.jetbrains.annotations.NonNls
 import java.awt.Color
-import java.util.regex.Pattern
 import javax.swing.Icon
 import javax.swing.UIManager
 
 /** Matches hexadecimal color literals, e.g. `#fff` or `#a1b2c3d4`. */
-private val hexColorPattern: Pattern = Pattern.compile("#[0-9a-fA-F]{3,8}")
+private val hexColorRegex = Regex("#[0-9a-fA-F]{3,8}")
+
+/** Matches a tone modifier such as `+`, `-` or `+2`. */
+private val toneModifierRegex = Regex("([+-])(\\d*)")
 
 @NonNls
 val colorMap: HashMap<String, String> = hashMapOf(
@@ -350,48 +352,23 @@ val colorSet: MutableSet<String> = colorMap.keys
  * @return the Color instance corresponding to the provided color name and modifiers, or null if not found.
  */
 fun getColorInstance(color: String): Color? {
-  var colorName = color.lowercase()
-  var modifier = CharArray(0)
-
-  val lighterIndex = color.indexOf("-")
-  if (lighterIndex > 0) {
-    colorName = color.take(lighterIndex)
-    modifier = color.substring(lighterIndex).toCharArray()
+  val normalized = color.lowercase()
+  val modifierStart = normalized.indexOfFirst { it == '+' || it == '-' }.takeIf { it > 0 }
+  val colorName = when (modifierStart) {
+    null -> normalized
+    else -> normalized.take(modifierStart)
   }
 
-  val darkerIndex = color.indexOf("+")
-  if (darkerIndex > 0) {
-    colorName = color.take(darkerIndex)
-    modifier = color.substring(darkerIndex).toCharArray()
-  }
+  val baseColor = colorMap[colorName]?.toColor() ?: return null
+  val modifiers = modifierStart?.let { normalized.substring(it) }.orEmpty()
 
-  var myColor = colorMap[colorName]?.toColor()
-  var number = ""
-
-  modifier.indices.reversed().forEach { i ->
-    val c = modifier[i]
-    when {
-      Character.isDigit(c) -> number += c
-      c == '+'             -> {
-        var tones = 1
-        if (number.isNotEmpty()) {
-          tones = number.toInt()
-          number = ""
-        }
-        myColor = ColorUtil.brighter(myColor ?: return@forEach, tones)
-      }
-
-      c == '-'             -> {
-        var tones = 1
-        if (number.isNotEmpty()) {
-          tones = number.toInt()
-          number = ""
-        }
-        myColor = ColorUtil.darker(myColor ?: return@forEach, tones)
-      }
+  return toneModifierRegex.findAll(modifiers).fold(baseColor) { acc, match ->
+    val tones = match.groupValues[2].toIntOrNull() ?: 1
+    when (match.groupValues[1]) {
+      "+"  -> ColorUtil.brighter(acc, tones)
+      else -> ColorUtil.darker(acc, tones)
     }
   }
-  return myColor
 }
 
 /**
@@ -423,7 +400,7 @@ fun String.fromHex(): Color = ColorUtil.fromHex(this)
 
 /** Converts the String to a Color object if the String matches the hex color pattern. */
 fun String.toColor(): Color? = when {
-  !hexColorPattern.toRegex().matches(this) -> null
+  !hexColorRegex.matches(this) -> null
   else                                     -> ColorUtil.fromHex(this)
 }
 

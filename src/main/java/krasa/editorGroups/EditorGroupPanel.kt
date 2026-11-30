@@ -30,6 +30,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.*
+import com.intellij.openapi.util.io.FileUtil
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.components.JBPanel
@@ -180,9 +181,6 @@ class EditorGroupPanel(
 
     // Create the tabs component
     updateTabPlacement()
-
-    // Set the first tab offset
-    tabs.setFirstTabOffset(10)
 
     // Add a right click mouse listener to allow remove from favorites
     tabs.addTabMouseListener(EditorTabMouseListener(tabs))
@@ -367,8 +365,7 @@ class EditorGroupPanel(
       // Get the pair of paths to file names
       val pathsToNames: MutableMap<Link, String> = uniqueNameBuilder.getNamesByPath(
         paths = links,
-        currentFile = file,
-        project = project
+        currentFile = file
       )
       // Create the tabs again
       createTabs(links, pathsToNames)
@@ -393,6 +390,33 @@ class EditorGroupPanel(
 
       tabs.doLayout()
       tabs.scroll(myScrollOffset)
+    }
+
+    loadTabDetailsAsync()
+  }
+
+  /** Resolves icons and file existence off the EDT for all tabs, then applies them in a single layout pass. */
+  private fun loadTabDetailsAsync() {
+    val infos = tabs.tabs.filterIsInstance<MyEditorGroupTabInfo>()
+    if (infos.isEmpty()) return
+
+    ApplicationManager.getApplication().executeOnPooledThread {
+      val details = infos.map { Triple(it, it.link.fileIcon, it.link.exists()) }
+
+      SwingUtilities.invokeLater {
+        if (disposed) return@invokeLater
+
+        tabs.bulkUpdate = true
+        try {
+          for ((info, icon, exists) in details) {
+            info.icon = icon
+            if (!exists) info.isEnabled = false
+          }
+        } finally {
+          tabs.bulkUpdate = false
+        }
+        tabs.revalidateAndRepaint(true)
+      }
     }
   }
 
@@ -469,7 +493,7 @@ class EditorGroupPanel(
         val links = (displayedGroup ?: return).getLinks(project)
 
         when {
-          !isStub && !FileResolver.excluded(
+          !isStub && !FileUtil.isJarOrZip(
             File(file.path)
           )       -> thisLogger().warn("current file is not contained in group. file=$file, group=$displayedGroup, links=$links")
 
@@ -695,7 +719,7 @@ class EditorGroupPanel(
 
   /** Init refresh on the selected group. */
   private fun startRefreshing(interrupt: Boolean) {
-    thisLogger().debug("> startRefreshing interrupt=$interrupt", Exception("just for logging"))
+    thisLogger().debug("> startRefreshing interrupt=$interrupt")
 
     try {
       // Add a semaphore lock to prevent multiple refreshes
@@ -729,17 +753,6 @@ class EditorGroupPanel(
     try {
       // A reference to hold the editor group in question
       val editorGroupRef = Ref<EditorGroup>()
-      // Get the links of the current group
-      val displayedLinks = when {
-        currentDisplayedGroup != null -> currentDisplayedGroup.getLinks(project)
-        else                          -> listOf()
-      }
-
-      val isStub = when {
-        currentDisplayedGroup != null -> currentDisplayedGroup.isStub
-        else                          -> true
-      }
-
       // Create a refresh request and populate the editor group reference
       val refreshRequest = createRefreshRequest(editorGroupRef) ?: return
       val editorGroup = editorGroupRef.get()
@@ -753,8 +766,8 @@ class EditorGroupPanel(
         editorGroup === this.groupToBeRendered || editorGroup.equalsVisually(
           project = project,
           group = currentDisplayedGroup,
-          links = displayedLinks,
-          stub = isStub
+          links = currentDisplayedGroup?.getLinks(project) ?: listOf(),
+          stub = currentDisplayedGroup?.isStub ?: true
         )
         )
 
@@ -1001,39 +1014,12 @@ class EditorGroupPanel(
     return visible
   }
 
-  /** Refresh once indexing is done. */
-  fun onIndexingDone(ownerPath: String, group: EditorGroupIndexValue) {
-    // If we are in the middle of a refresh, do nothing
-    if (atomicRefreshRequest.get() != null) return
-
-    // If there is no displayed group, means that the init is not done yet
-    if (displayedGroup == null) return
-
-    // If the provided group is the same as the displayed group, no need to do nothing
-    if (displayedGroup == group) return
-
-    // If the current displayed group doesn't include the provided path, no need to refresh
-    if (!(displayedGroup ?: return).isOwner(ownerPath)) return
-
-    thisLogger().debug("onIndexingDone ownerPath = [$ownerPath], group = [$group]") // NON-NLS
-    // concurrency is a bitch, do not alter data
-    refreshPane(refresh = false, newGroup = null)
-  }
-
   /** Return the displayed group. */
   fun getDisplayedGroupOrEmpty(): EditorGroup = displayedGroup ?: EditorGroup.EMPTY
 
-  /** Sets bg and fg color of the selected tab, according to the settings. */
+  /** Italic style for the group switcher tab. */
   private fun customizeSelectedColor(tab: MyEditorGroupTabInfo) {
-    // custom group colors
-    val bgColor = (displayedGroup ?: return).bgColor
-    val fgColor = (displayedGroup ?: return).fgColor
-
     if (displayedGroup !is EditorGroups) return
-
-    if (bgColor != null) tab.tabColor = bgColor
-    if (fgColor != null) tab.setDefaultForeground(fgColor)
-    // we can also decide to give a style
     tab.setDefaultStyle(Font.ITALIC)
   }
 
@@ -1077,20 +1063,11 @@ class EditorGroupPanel(
       // Placeholder icon
       icon = AllIcons.FileTypes.Any_type
 
-      // Disable the tab if the file does not exist
-      if (!link.exists()) isEnabled = false
-
       // Custom Names (for bookmarks, regexps, etc)
       val customName = link.customName ?: ""
       if (!customName.isBlank()) {
         text = customName
         tooltipText = "$name - ${link.path}" // NON-NLS
-      }
-
-      // Fetch the actual icon off the UI thread
-      ApplicationManager.getApplication().executeOnPooledThread {
-        val icon = link.fileIcon
-        SwingUtilities.invokeLater { this.icon = icon }
       }
     }
   }

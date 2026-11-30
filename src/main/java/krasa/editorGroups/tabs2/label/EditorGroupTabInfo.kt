@@ -67,16 +67,6 @@ open class EditorGroupTabInfo(var component: JComponent? = null) {
       }
     }
 
-  /** Tab background color. */
-  var tabColor: Color? = null
-    set(color) {
-      val old = field
-      if (color != old) {
-        field = color
-        changeSupport.firePropertyChange(TAB_COLOR, old, color)
-      }
-    }
-
   /** The tab's default foreground. */
   private var defaultForeground: Color? = null
 
@@ -154,10 +144,7 @@ open class EditorGroupTabInfo(var component: JComponent? = null) {
   override fun toString(): String = this.text
 
   companion object {
-    const val ACTION_GROUP: String = "actionGroup"
     const val ICON: String = "icon"
-    const val TAB_COLOR: String = "color"
-    const val COMPONENT: String = "component"
     const val TEXT: String = "text"
 
     const val HIDDEN: String = "hidden"

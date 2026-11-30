@@ -12,6 +12,7 @@ import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.IndexNotReadyException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.ListPopup
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.popup.PopupFactoryImpl
 import com.intellij.ui.popup.list.ListPopupImpl
 import com.intellij.util.BitUtil
@@ -22,6 +23,7 @@ import krasa.editorGroups.model.Link
 import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.Notifications.showWarning
 import krasa.editorGroups.support.Splitters
+import krasa.editorGroups.support.getFileIcon
 import krasa.editorGroups.support.UniqueTabNameBuilder
 import java.awt.event.ActionEvent
 import java.awt.event.InputEvent
@@ -76,25 +78,30 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
 
   private fun registerActions(popup: ListPopupImpl) = popup.run {
     // ctrl + click = open in new tab
-    registerAction("newTab", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), customAction(this))
+    registerAction("newTab", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.CTRL_DOWN_MASK), customAction(this, InputEvent.CTRL_DOWN_MASK))
     // shift + enter = open in new window
-    registerAction("newWindow", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK), customAction(this))
+    registerAction("newWindow", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK), customAction(this, InputEvent.SHIFT_DOWN_MASK))
     // alt + enter = open in right splitter
-    registerAction("verticalSplit", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.ALT_DOWN_MASK), customAction(this))
+    registerAction("verticalSplit", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.ALT_DOWN_MASK), customAction(this, InputEvent.ALT_DOWN_MASK))
     // ctrl + alt + enter = open in bottom splitter
-    registerAction(
-      "horizontalSplit",
-      KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, InputEvent.SHIFT_DOWN_MASK or InputEvent.ALT_DOWN_MASK),
-      customAction(this)
-    )
+    val horizontalModifiers = InputEvent.SHIFT_DOWN_MASK or InputEvent.ALT_DOWN_MASK
+    registerAction("horizontalSplit", KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, horizontalModifiers), customAction(this, horizontalModifiers))
   }
 
-  private fun customAction(popup: ListPopupImpl): AbstractAction = object : AbstractAction() {
+  // The Swing ActionEvent source is the popup component, not an InputEvent, so the modifiers are passed explicitly
+  private fun customAction(popup: ListPopupImpl, modifiersEx: Int): AbstractAction = object : AbstractAction() {
     override fun actionPerformed(e: ActionEvent) {
       val list = popup.list
       val selectedValue = list.getSelectedValue() as? PopupFactoryImpl.ActionItem
       val myTemplatePresentation = templatePresentation.clone()
-      val inputEvent = e.source as InputEvent
+      val inputEvent = KeyEvent(
+        popup.list,
+        KeyEvent.KEY_PRESSED,
+        System.currentTimeMillis(),
+        modifiersEx,
+        KeyEvent.VK_ENTER,
+        KeyEvent.CHAR_UNDEFINED
+      )
 
       if (selectedValue != null) {
         val action = selectedValue.action
@@ -103,8 +110,8 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
           myTemplatePresentation,
           myActionPlace ?: ActionPlaces.POPUP,
           ActionUiKind.NONE,
-          null,
-          inputEvent.modifiersEx,
+          inputEvent,
+          modifiersEx,
           ActionManager.getInstance()
         )
 
@@ -142,8 +149,7 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
       val uniqueTabNameBuilder = UniqueTabNameBuilder(project)
       val namesByPath = uniqueTabNameBuilder.getNamesByPath(
         paths = links,
-        currentFile = null,
-        project = project
+        currentFile = null
       )
 
       for (link in links) {
@@ -163,32 +169,35 @@ class SwitchFileAction : QuickSwitchSchemeAction(), DumbAware {
   }
 
   private fun newAction(project: Project, panel: EditorGroupPanel, currentFile: String?, link: Link, text: String?): OpenFileAction {
+    val virtualFile = link.virtualFile
     val action = OpenFileAction(
       link = link,
+      virtualFile = virtualFile,
       project = project,
       panel = panel,
       text = text
     )
 
-    val templatePresentation = action.getTemplatePresentation().clone()
     if (link.path == currentFile) {
-      templatePresentation.setEnabled(false)
-      templatePresentation.setText(message("action.current.text", text.toString()), false)
-      templatePresentation.setIcon(null)
+      action.templatePresentation.apply {
+        isEnabled = false
+        setText(message("action.current.text", text.toString()), false)
+        icon = null
+      }
     }
     return action
   }
 
   private class OpenFileAction(
     private val link: Link,
+    private val virtualFile: VirtualFile?,
     private val project: Project,
     private val panel: EditorGroupPanel,
     text: String?
-  ) : DumbAwareAction(text, link.path, link.fileIcon) {
-    private val virtualFile = link.virtualFile
+  ) : DumbAwareAction(text, link.path, link.icon ?: getFileIcon(virtualFile, project)) {
 
     init {
-      getTemplatePresentation().clone().setEnabled(virtualFile != null && virtualFile.exists())
+      templatePresentation.isEnabled = virtualFile != null && virtualFile.exists()
     }
 
     override fun actionPerformed(e: AnActionEvent) {

@@ -18,12 +18,14 @@ import java.awt.event.MouseListener
 /** Fork of [com.intellij.ui.tabs.impl.JBEditorTabs]. */
 class EditorGroupsTabs(private val project: Project, parent: Disposable, private val file: VirtualFile) :
   EditorGroupsPanelTabs(project, parent) {
-  /** The single row layout that will contain our component. */
-  private val mySingleRowLayout = createRowLayout()
-
   var bulkUpdate: Boolean = false
 
-  val scrollOffset: Int = this.mySingleRowLayout.scrollOffset
+  /** The live layout used by [KrTabsImpl]. */
+  private val rowLayout: EditorGroupsSingleRowLayout?
+    get() = effectiveLayout as? EditorGroupsSingleRowLayout
+
+  val scrollOffset: Int
+    get() = rowLayout?.scrollOffset ?: 0
 
   /** Returns the selected EditorGroupTabInfo. */
   override val selectedInfo: EditorGroupTabInfo?
@@ -61,31 +63,13 @@ class EditorGroupsTabs(private val project: Project, parent: Disposable, private
     }
   }
 
-  /** Remove the provided component. */
-  override fun remove(comp: Component?) {
-    if (comp == null) return
-
-    super.remove(comp)
-  }
-
   override fun revalidateAndRepaint(layoutNow: Boolean) {
     // performance optimization
     if (bulkUpdate) return
     super.revalidateAndRepaint(layoutNow)
   }
 
-  /**
-   * com.intellij.util.IncorrectOperationException: Sorry but parent: EditorGroups.KrJBEditorTabs visible=[] selected=null
-   * has already been disposed (see the cause for stacktrace) so the child: Animator 'KrTabs Attractions' @1845106519
-   * (stopped) will never be disposed at com.intellij.openapi.util.objectTree.ObjectTree.register(ObjectTree.java:61)
-   * at com.intellij.openapi.util.Disposer.register(Disposer.java:92) at
-   * krasa.editorGroups.tabs2.impl.JBTabsImpl$7.initialize(JBTabsImpl.java:340) at
-   * krasa.editorGroups.tabs2.impl.JBTabsImpl$7.initialize(JBTabsImpl.java:333)
-   */
   override fun createRowLayout(): EditorGroupsSingleRowLayout = EditorGroupsScrollableSingleRowLayout(this)
-
-  /** Do not handle inactive tabs. */
-  override fun isActiveTabs(info: EditorGroupTabInfo?): Boolean = true
 
   override fun doLayout() {
     adjustScroll()
@@ -100,16 +84,17 @@ class EditorGroupsTabs(private val project: Project, parent: Disposable, private
     if (switchingRequest != null) {
       val myScrollOffset = switchingRequest.myScrollOffset
       val relativeScroll = myScrollOffset - this.scrollOffset
-      mySingleRowLayout.scroll(relativeScroll)
+      rowLayout?.scroll(relativeScroll)
     }
   }
 
   /** Scroll the tabs to the given position. */
   fun scroll(myScrollOffset: Int) {
-    if (mySingleRowLayout.lastSingleRowLayout == null) return
+    val layout = rowLayout ?: return
+    if (layout.lastSingleRowLayout == null) return
 
     val relativeScroll = myScrollOffset - this.scrollOffset
-    mySingleRowLayout.scroll(relativeScroll)
+    layout.scroll(relativeScroll)
     revalidateAndRepaint(false)
   }
 

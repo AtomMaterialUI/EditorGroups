@@ -8,5 +8,9 @@ import java.awt.Graphics
 interface EditorGroupsTabPainterAdapter {
   val tabPainter: EditorGroupsTabPainter
   fun paintBackground(label: EditorGroupTabLabel, g: Graphics, tabs: KrTabsImpl)
-  fun getTabTheme(): EditorGroupTabTheme = tabPainter.getTabTheme()
+  val tabTheme: EditorGroupTabTheme
+    get() = tabPainter.tabTheme
+
+  /** Offset before the first tab. */
+  val firstTabOffset: Int
 }

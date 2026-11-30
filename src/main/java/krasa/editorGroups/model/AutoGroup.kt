@@ -2,12 +2,10 @@ package krasa.editorGroups.model
 
 import com.intellij.openapi.project.Project
 import krasa.editorGroups.services.AutoGroupProvider
-import krasa.editorGroups.support.LinkComparator
 
 /** Represents a group that is built automatically. */
 abstract class AutoGroup(
-  protected var links: List<Link>,
-  open val project: Project? = null
+  protected var links: List<Link>
 ) : EditorGroup() {
 
   @Volatile
@@ -26,10 +24,6 @@ abstract class AutoGroup(
   override val isAuto: Boolean
     get() = true
 
-  init {
-    links.sortedWith(LinkComparator.INSTANCE)
-  }
-
   override fun invalidate() {
     isValid = false
   }
@@ -47,13 +41,8 @@ abstract class AutoGroup(
 
   fun hasIndexing(): Boolean = links.any { it.name == AutoGroupProvider.INDEXING }
 
-  override fun hashCode(): Int {
-    var result = links.hashCode()
-    result = 31 * result + isValid.hashCode()
-    result = 31 * result + id.hashCode()
-    result = 31 * result + title.hashCode()
-    return result
-  }
+  // Consistent with equals: auto groups of the same type are equal
+  override fun hashCode(): Int = javaClass.hashCode()
 
   companion object {
     const val SAME_FILE_NAME: String = "FILE_NAME"

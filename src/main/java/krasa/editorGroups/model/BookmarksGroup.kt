@@ -4,12 +4,9 @@ import com.intellij.ide.bookmark.BookmarkGroup
 import com.intellij.ide.bookmark.FileBookmark
 import com.intellij.ide.bookmark.LineBookmark
 import com.intellij.openapi.project.Project
-import com.intellij.psi.search.scope.packageSet.NamedScope
-import com.intellij.ui.FileColorManager
 import krasa.editorGroups.icons.EditorGroupsIcons
 import krasa.editorGroups.messages.EditorGroupsBundle.message
 import org.jetbrains.annotations.NonNls
-import java.awt.Color
 import javax.swing.Icon
 
 class BookmarksGroup(val bookmarkGroup: BookmarkGroup?, val project: Project) : EditorGroup() {
@@ -31,12 +28,6 @@ class BookmarksGroup(val bookmarkGroup: BookmarkGroup?, val project: Project) : 
     get() = when (bookmarkGroup?.isDefault) {
       true -> message("default")
       else -> null
-    }
-
-  override val bgColor: Color?
-    get() {
-      val fileColorManager = FileColorManager.getInstance(project)
-      return fileColorManager.getScopeColor(BOOKMARKS_GROUP_SCOPE_ID)
     }
 
   init {
@@ -126,32 +117,9 @@ class BookmarksGroup(val bookmarkGroup: BookmarkGroup?, val project: Project) : 
     }
   }
 
-  override fun hashCode(): Int {
-    var result = id.hashCode()
-    result = 31 * result + links.hashCode()
-    result = 31 * result + title.hashCode()
-    result = 31 * result + isValid.hashCode()
-    result = 31 * result + name.hashCode()
-    return result
-  }
-
-  class BookmarksGroupScope : NamedScope(
-    BOOKMARKS_GROUP_SCOPE_ID,
-    EditorGroupsIcons.bookmarks,
-    null
-  ) {
-    @NonNls
-    override fun getDefaultColorName(): String = "Green"
-
-    override fun getPresentableName(): String = BOOKMARKS_GROUP_SCOPE_NAME
-  }
+  override fun hashCode(): Int = id.hashCode()
 
   companion object {
     const val ID_PREFIX: String = "BOOKMARKS"
-
-    @NonNls
-    const val BOOKMARKS_GROUP_SCOPE_ID: String = "krasa.editorGroups.model.BookmarksGroup"
-    val BOOKMARKS_GROUP_SCOPE_NAME: String = message("group.bookmarks.scope")
-    val BOOKMARKS_GROUP_SCOPE: NamedScope = BookmarksGroupScope()
   }
 }

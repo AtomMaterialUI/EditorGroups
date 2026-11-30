@@ -23,13 +23,12 @@ import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.util.ui.UIUtil
-import krasa.editorGroups.index.IndexCache
+import krasa.editorGroups.index.LastGroupCache
 import krasa.editorGroups.index.IndexNotReady
 import krasa.editorGroups.messages.EditorGroupsBundle.message
 import krasa.editorGroups.model.*
 import krasa.editorGroups.services.AutoGroupProvider
 import krasa.editorGroups.services.ExternalGroupProvider
-import krasa.editorGroups.services.PanelRefresher
 import krasa.editorGroups.services.RegexGroupProvider
 import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.Notifications
@@ -51,9 +50,8 @@ import javax.swing.SwingUtilities
 )
 @Service(Service.Level.PROJECT)
 class EditorGroupManager(private val project: Project) {
-  private var cache: IndexCache = IndexCache.getInstance(project)
+  private val cache: LastGroupCache = LastGroupCache.getInstance(project)
   private val config: EditorGroupsSettings = EditorGroupsSettings.instance
-  private val panelRefresher: PanelRefresher = PanelRefresher.getInstance(project)
   private var warningShown = false
   private val externalGroupProvider: ExternalGroupProvider = ExternalGroupProvider.getInstance(project)
   private val autoGroupProvider: AutoGroupProvider = AutoGroupProvider.getInstance(project)
@@ -68,19 +66,6 @@ class EditorGroupManager(private val project: Project) {
 
   @Volatile
   var switching: Boolean = false
-
-  val allIndexedGroups: List<EditorGroupIndexValue>
-    // TODO cache it?
-    get() {
-      val start = System.currentTimeMillis()
-      val allGroups = cache.allGroups
-
-      allGroups.sortedWith(COMPARATOR)
-
-      thisLogger().debug("<getAllGroups ${System.currentTimeMillis() - start}")
-
-      return allGroups
-    }
 
   fun getStubGroup(
     project: Project,
@@ -105,8 +90,6 @@ class EditorGroupManager(private val project: Project) {
 
       // First try to take the requestedGroup or displayedGroup
       if (result.isInvalid) {
-        cache.validate(requestedOrDisplayedGroup)
-
         if (requestedOrDisplayedGroup.isValid &&
           (
               requestedOrDisplayedGroup is AutoGroup ||
@@ -116,11 +99,6 @@ class EditorGroupManager(private val project: Project) {
         ) {
           result = requestedOrDisplayedGroup
         }
-      }
-
-      // Next, try to retrieve the owning group of the current file path
-      if (result.isInvalid) {
-        result = cache.getOwningOrSingleGroup(currentFilePath)
       }
 
       // Next try to get the last group
@@ -161,7 +139,7 @@ class EditorGroupManager(private val project: Project) {
         // _refresh
         when (result) {
           is FolderGroup    -> result = autoGroupProvider.getFolderGroup(currentFile)
-          is BookmarksGroup -> result = externalGroupProvider.getBookmarkGroup(result.title)
+          is BookmarksGroup -> result = externalGroupProvider.getBookmarkGroup(result.bookmarkGroup?.name.orEmpty())
         }
       }
 
@@ -209,12 +187,7 @@ class EditorGroupManager(private val project: Project) {
 
       // If force switch is on, force switching
       if (force && requestedOrDisplayedGroup !is BookmarksGroup) {
-        // First try to get the owning group
-        if (result.isInvalid) {
-          result = cache.getOwningOrSingleGroup(currentFilePath)
-        }
-
-        // Otherwise try the last group
+        // First try the last group
         if (result.isInvalid) {
           result = cache.getLastEditorGroup(currentFile, currentFilePath, includeAutoGroups = false, includeFavorites = true, stub = stub)
         }
@@ -227,8 +200,6 @@ class EditorGroupManager(private val project: Project) {
 
       // Then, try to get the requested or displayed group
       if (result.isInvalid) {
-        cache.validate(requestedOrDisplayedGroup)
-
         if (requestedOrDisplayedGroup.isValid &&
           (
               requestedOrDisplayedGroup is AutoGroup ||
@@ -241,11 +212,6 @@ class EditorGroupManager(private val project: Project) {
       }
 
       if (!force) {
-        // If not found, try to get the owning group
-        if (result.isInvalid) {
-          result = cache.getOwningOrSingleGroup(currentFilePath)
-        }
-
         // If not found, try to get the last group
         if (result.isInvalid) {
           result = cache.getLastEditorGroup(currentFile, currentFilePath, includeAutoGroups = true, includeFavorites = true, stub = stub)
@@ -276,8 +242,6 @@ class EditorGroupManager(private val project: Project) {
         thisLogger().debug("refreshing result")
 
         when {
-          !stub && result === requestedOrDisplayedGroup && result is EditorGroupIndexValue -> cache.initGroup(result)
-
           !stub && result is SameNameGroup                                                 ->
             result =
               autoGroupProvider.getSameNameGroup(currentFile)
@@ -296,7 +260,7 @@ class EditorGroupManager(private val project: Project) {
 
           result is BookmarksGroup                                                         ->
             result =
-              externalGroupProvider.getBookmarkGroup(result.title)
+              externalGroupProvider.getBookmarkGroup(result.bookmarkGroup?.name.orEmpty())
         }
 
         // Last resort, try multigroup
@@ -446,31 +410,6 @@ class EditorGroupManager(private val project: Project) {
     clearSwitchingRequest()
     stopSwitching()
   }
-
-  @Suppress("unused")
-  suspend fun initCache(): Unit = panelRefresher.initCache()
-
-  /**
-   * Retrieves the background color associated with the specified
-   * VirtualFile.
-   *
-   * @param file the VirtualFile for which to retrieve the color
-   * @return the Color object representing the background color of the
-   *    VirtualFile, or null if not found
-   */
-  @Suppress("unused")
-  fun getBgColor(file: VirtualFile): Color? = cache.getEditorGroupForColor(file).bgColor
-
-  /**
-   * Retrieves the foreground color associated with the specified
-   * VirtualFile.
-   *
-   * @param file the VirtualFile for which to retrieve the color
-   * @return the Color object representing the foreground color of the
-   *    VirtualFile, or null if not found
-   */
-  @Suppress("unused")
-  fun getFgColor(file: VirtualFile): Color? = cache.getEditorGroupForColor(file).fgColor
 
   /**
    * Opens a specified file in the editor, with various options for window

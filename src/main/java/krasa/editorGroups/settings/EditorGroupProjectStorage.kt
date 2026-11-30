@@ -9,7 +9,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.util.xmlb.annotations.Attribute
 import com.intellij.util.xmlb.annotations.Tag
 import com.intellij.util.xmlb.annotations.XCollection
-import krasa.editorGroups.index.IndexCache
+import krasa.editorGroups.index.LastGroupCache
 
 @Service(Service.Level.PROJECT)
 @State(name = "EditorGroups", storages = [Storage(value = "EditorGroups.xml")])
@@ -36,7 +36,7 @@ class EditorGroupProjectStorage(
     when {
       EditorGroupsSettings.instance.isRememberLastGroup -> {
         val start = System.currentTimeMillis()
-        val state = IndexCache.getInstance(project).state
+        val state = LastGroupCache.getInstance(project).state
 
         thisLogger().debug("EditorGroupProjectSettings.getState size:${state.lastGroup.size} ${System.currentTimeMillis() - start}ms") // NON-NLS
         return state
@@ -49,7 +49,7 @@ class EditorGroupProjectStorage(
   override fun loadState(state: State) {
     if (EditorGroupsSettings.instance.isRememberLastGroup) {
       val start = System.currentTimeMillis()
-      IndexCache.getInstance(project).loadState(state)
+      LastGroupCache.getInstance(project).loadState(state)
 
       thisLogger().debug("EditorGroupProjectSettings.loadState size:${state.lastGroup.size} ${System.currentTimeMillis() - start}ms") // NON-NLS
     }

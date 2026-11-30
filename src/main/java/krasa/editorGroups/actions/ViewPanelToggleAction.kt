@@ -13,13 +13,12 @@ class ViewPanelToggleAction : ToggleAction(), DumbAware {
   override fun isSelected(event: AnActionEvent): Boolean = EditorGroupsSettings.instance.isShowPanel
 
   override fun setSelected(event: AnActionEvent, state: Boolean) {
-    val editorGroupsSettingsState = EditorGroupsSettings.instance
-    editorGroupsSettingsState.isShowPanel = !editorGroupsSettingsState.isShowPanel
+    EditorGroupsSettings.instance.isShowPanel = state
 
     PanelRefresher.getInstance(event.project ?: return).refresh()
   }
 
   companion object {
-    const val ID: String = "krasa.editorGroups.ViewPanelToggleAction"
+    const val ID: String = "krasa.editorGroups.TogglePanelVisibility"
   }
 }

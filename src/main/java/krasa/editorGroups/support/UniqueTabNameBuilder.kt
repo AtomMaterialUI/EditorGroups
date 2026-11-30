@@ -8,17 +8,10 @@ import krasa.editorGroups.model.Link
 import krasa.editorGroups.model.VirtualFileLink
 
 /** Data Structure to handle a list of files, with possible duplicates. */
-class UniqueTabNameBuilder(project: Project) {
-  private var root: String? = project.basePath
+class UniqueTabNameBuilder(private val project: Project) {
+  private val root: String = project.basePath?.let(FileUtil::toSystemIndependentName).orEmpty()
 
-  init {
-    this.root = when (this.root) {
-      null -> ""
-      else -> FileUtil.toSystemIndependentName(this.root!!)
-    }
-  }
-
-  fun getNamesByPath(paths: List<Link>, currentFile: VirtualFile?, project: Project): MutableMap<Link, String> {
+  fun getNamesByPath(paths: List<Link>, currentFile: VirtualFile?): MutableMap<Link, String> {
     val uniqueNameBuilder = UniqueNameBuilder<Link>(root, "/")
     val pathToName: MutableMap<Link, String> = HashMap()
     val nameToPath: MutableMap<String, Link> = HashMap()
@@ -37,15 +30,14 @@ class UniqueTabNameBuilder(project: Project) {
     // Add current file if not already
     if (currentFile != null) {
       val currentFilePath = currentFile.path
-      val containsCurrentFile = pathToName.keys.stream().anyMatch { link1: Link? -> link1!!.path == currentFilePath }
+      val containsCurrentFile = pathToName.keys.any { it.path == currentFilePath }
 
       if (!containsCurrentFile) {
-        val link: Link = VirtualFileLink(currentFile, project)
         put(
           pathToName = pathToName,
           nameToPath = nameToPath,
           pathsWithDuplicateName = pathsWithDuplicateName,
-          link = link
+          link = VirtualFileLink(currentFile, project)
         )
       }
     }
@@ -55,8 +47,7 @@ class UniqueTabNameBuilder(project: Project) {
       uniqueNameBuilder.addPath(link, link.path)
 
       // Replace the entry with the non duplicated entry
-      val uniqueName = uniqueNameBuilder.getShortPath(link)
-      pathToName[link] = uniqueName
+      pathToName[link] = uniqueNameBuilder.getShortPath(link)
     }
     return pathToName
   }
@@ -76,7 +67,6 @@ class UniqueTabNameBuilder(project: Project) {
     }
 
     pathToName[link] = name
-
     nameToPath[name] = link
   }
 }

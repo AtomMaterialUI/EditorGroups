@@ -9,12 +9,12 @@ import java.awt.Point
 import java.awt.Rectangle
 
 interface EditorGroupsTabPainter {
-  fun getTabTheme(): EditorGroupTabTheme
+  val tabTheme: EditorGroupTabTheme
 
-  fun getBackgroundColor(): Color
+  val backgroundColor: Color
 
   /** Color that should be painted on top of [EditorGroupTabTheme.background]. */
-  fun getCustomBackground(tabColor: Color?, selected: Boolean, active: Boolean, hovered: Boolean): Color? = tabColor
+  fun getCustomBackground(selected: Boolean, hovered: Boolean): Color? = null
 
   fun paintBorderLine(g: Graphics2D, thickness: Int, from: Point, to: Point)
 
@@ -25,8 +25,6 @@ interface EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
-    active: Boolean,
     hovered: Boolean
   )
 
@@ -35,15 +33,12 @@ interface EditorGroupsTabPainter {
     g: Graphics2D,
     rect: Rectangle,
     borderThickness: Int,
-    tabColor: Color?,
-    active: Boolean,
     hovered: Boolean
   )
 
-  fun paintUnderline(position: EditorGroupsTabsPosition, rect: Rectangle, borderThickness: Int, g: Graphics2D, active: Boolean)
+  fun paintUnderline(position: EditorGroupsTabsPosition, rect: Rectangle, borderThickness: Int, g: Graphics2D)
 
   companion object {
-    @JvmStatic
     val DEFAULT: EditorGroupsDefaultTabPainter = EditorGroupsDefaultTabPainter(EditorGroupCustomTabTheme())
   }
 }

@@ -2,12 +2,11 @@ package krasa.editorGroups.model
 
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.projectRoots.impl.ProjectRootUtil
+import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.vfs.VirtualFile
 import krasa.editorGroups.icons.EditorGroupsIcons
 import krasa.editorGroups.messages.EditorGroupsBundle.message
 import krasa.editorGroups.settings.EditorGroupsSettings
-import java.awt.Color
 import java.util.regex.Matcher
 import javax.swing.Icon
 
@@ -22,8 +21,8 @@ class RegexGroup(
 
   override var isStub: Boolean = true
 
-  override val id: String
-    get() = ID_PREFIX + regexGroupModel.serialize()
+  // The model is a private copy that is never mutated, so the id is computed once
+  override val id: String = ID_PREFIX + this.regexGroupModel.serialize()
 
   override val title: String
     get() = id
@@ -61,9 +60,6 @@ class RegexGroup(
       return referenceMatcher
     }
 
-  override val bgColor: Color
-    get() = regexGroupModel.myColor
-
   constructor(model: RegexGroupModel, folder: VirtualFile?) : this(model, folder, emptyList<Link>(), null)
 
   constructor(model: RegexGroupModel, folder: VirtualFile?, fileName: String?) : this(model, folder, emptyList<Link>(), fileName)
@@ -73,7 +69,7 @@ class RegexGroup(
   override fun switchTitle(project: Project): String? {
     val doShowSize = EditorGroupsSettings.instance.isShowSize
     val size = size(project)
-    val nameForUI = "[$name] - $pattern"
+    val nameForUI = "[$name]"
 
     return when {
       doShowSize -> "$nameForUI ($size)"
@@ -113,9 +109,7 @@ class RegexGroup(
 
     // If we want to find all files of the same regex in the whole project
     if (regexGroupModel.scope == Scope.WHOLE_PROJECT) {
-      val allContentRoots = ProjectRootUtil.getAllContentRoots(project)
-      // Get all content roots' paths
-      allContentRoots.mapTo(paths) { it.virtualFile }
+      paths.addAll(ProjectRootManager.getInstance(project).contentRoots)
     } else {
       // Only return current folder
       paths.add(folder)

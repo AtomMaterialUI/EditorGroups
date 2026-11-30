@@ -43,10 +43,7 @@ class EditorGroupTabLabel(
   private val labelPlaceholder = Wrapper(false)
 
   /** The icon. */
-  private val icon: LayeredIcon
-
-  /** The icon overlaid. */
-  private val overlaidIcon: Icon? = null
+  private var icon: Icon? = null
 
   /** Indicates whether the tab label is currently being hovered by the mouse cursor. */
   var isHovered: Boolean = false
@@ -68,11 +65,9 @@ class EditorGroupTabLabel(
   /** Gets the effective background, taking custom background into effect. */
   private val effectiveBackground: Color
     get() {
-      val bg = tabs.tabPainter.getBackgroundColor()
+      val bg = tabs.tabPainter.backgroundColor
       val customBg = tabs.tabPainter.getCustomBackground(
-        tabColor = info.tabColor,
         selected = this.isSelected,
-        active = tabs.isActiveTabs(this.info),
         hovered = this.isHovered
       )
 
@@ -97,9 +92,6 @@ class EditorGroupTabLabel(
 
     add(labelPlaceholder, BorderLayout.CENTER)
     setAlignmentToCenter()
-
-    // Set a placeholder layered icons: one icon for the filetype, one for the states
-    icon = object : LayeredIcon(layerCount = 2) {}
 
     // Support for tab select
     addMouseListener(object : MouseAdapter() {
@@ -194,27 +186,31 @@ class EditorGroupTabLabel(
   /** Create the label, with support for small labels. */
   private fun createLabel(tabs: KrTabsImpl, info: EditorGroupTabInfo?): SimpleColoredComponent {
     val label: SimpleColoredComponent = object : SimpleColoredComponent() {
+      private var baseFont: Font? = null
+      private var smallFont: Font? = null
+
       override fun getFont(): Font? {
         val font = EditorGroupsUI.font()
         val useSmallLabels = EditorGroupsSettings.instance.isSmallLabels
 
-        return when {
-          isFontSet || !useSmallLabels -> font
-          else                         -> RelativeFont.NORMAL.small().derive(font)
+        if (isFontSet || !useSmallLabels) return font
+
+        // Reuse the derived font until the base font changes
+        if (baseFont != font) {
+          baseFont = font
+          smallFont = RelativeFont.NORMAL.small().derive(font)
         }
+        return smallFont
       }
 
       override fun getActiveTextColor(attributesColor: Color?): Color? {
         val painterAdapter = tabs.tabPainterAdapter
-        val theme = painterAdapter.getTabTheme()
+        val theme = painterAdapter.tabTheme
 
         val hasDifferentColor = attributesColor == null || UIUtil.getLabelForeground() == attributesColor
         val foreground = when {
           tabs.selectedInfo == info && hasDifferentColor ->
-            when {
-              tabs.isActiveTabs(info) -> theme.underlinedTabForeground
-              else                    -> theme.underlinedTabInactiveForeground
-            }
+            theme.underlinedTabForeground
 
           else                                           -> super.getActiveTextColor(attributesColor)
         }
@@ -230,13 +226,24 @@ class EditorGroupTabLabel(
     return label
   }
 
+  // Tab height from settings/theme; looked up once per invalidation instead of on every size query
+  private var cachedHeight = -1
+
+  override fun invalidate() {
+    cachedHeight = -1
+    super.invalidate()
+  }
+
   /** Returns the size of the tabs panel. */
   override fun getPreferredSize(): Dimension {
     val size = super.getPreferredSize()
-    when {
-      EditorGroupsSettings.instance.isCompactTabs -> size.height = EditorGroupsUI.compactTabHeight()
-      else                                        -> size.height = EditorGroupsUI.tabHeight()
+    if (cachedHeight < 0) {
+      cachedHeight = when {
+        EditorGroupsSettings.instance.isCompactTabs -> EditorGroupsUI.compactTabHeight()
+        else                                        -> EditorGroupsUI.tabHeight()
+      }
     }
+    size.height = cachedHeight
     return size
   }
 
@@ -265,6 +272,9 @@ class EditorGroupTabLabel(
 
   /** Paint the fadeout. */
   private fun paintFadeout(g: Graphics) {
+    // The fadeout is only drawn when the tab is scrolled out on the left
+    if (x >= 0) return
+
     val g2d = g.create() as Graphics2D
     val fadeoutDefaultWidth = Registry.intValue("ide.editor.tabs.fadeout.width", FADEOUT_WIDTH)
 
@@ -276,7 +286,7 @@ class EditorGroupTabLabel(
 
       val rect = bounds
       rect.height -= borderThickness + when {
-        this.isSelected -> tabs.tabPainter.getTabTheme().underlineHeight
+        this.isSelected -> tabs.tabPainter.tabTheme.underlineHeight
         else            -> borderThickness
       }
 
@@ -298,10 +308,7 @@ class EditorGroupTabLabel(
   fun setText(text: SimpleColoredText?) {
     label.change({
       label.clear()
-      label.icon = when {
-        hasIcons() -> icon
-        else       -> null
-      }
+      label.icon = icon
 
       text?.appendToComponent(label)
     }, false)
@@ -309,8 +316,13 @@ class EditorGroupTabLabel(
     invalidateIfNeeded()
   }
 
-  /** Replace the current icon at layer 0. */
-  fun setIcon(icon: Icon?): Unit = setIcon(icon = icon, layer = 0)
+  /** Replace the current icon. */
+  fun setIcon(icon: Icon?) {
+    this.icon = icon
+    label.setIcon(icon)
+
+    invalidateIfNeeded()
+  }
 
   /**
    * Invalidates the label component and triggers a revalidation and repaint of the tabs if necessary.
@@ -328,23 +340,6 @@ class EditorGroupTabLabel(
 
     labelComponent.invalidate()
     tabs.revalidateAndRepaint(false)
-  }
-
-  /** Whether there is at least one icon in layers. */
-  private fun hasIcons(): Boolean = icon.allLayers.any { it != null }
-
-  /** Sets the icon at the given layer. */
-  @Suppress("SameParameterValue")
-  private fun setIcon(icon: Icon?, layer: Int) {
-    val layeredIcon = this.icon
-    layeredIcon.setIcon(icon, layer)
-
-    when {
-      hasIcons() -> label.setIcon(layeredIcon)
-      else       -> label.setIcon(null)
-    }
-
-    invalidateIfNeeded()
   }
 
   /** Display the tab menu action. */
@@ -429,15 +424,6 @@ class EditorGroupTabLabel(
         textBounds.y + textBounds.height - 1
       )
     }
-
-    if (overlaidIcon == null) return
-
-    // Paint layered icon
-    if (icon.isLayerEnabled(1)) {
-      val top = (size.height - overlaidIcon.iconHeight) / 2
-
-      overlaidIcon.paintIcon(this, g, textBounds.x - overlaidIcon.iconWidth / 2, top)
-    }
   }
 
   override fun toString(): String = info.text
@@ -447,23 +433,14 @@ class EditorGroupTabLabel(
     this.labelComponent.setEnabled(enabled)
   }
 
-  override fun getToolTipText(event: MouseEvent): String? {
-    val iconWidth = label.icon?.iconWidth ?: JBUI.scale(ICON_WIDTH)
-    val pointInLabel = RelativePoint(event).getPoint(label)
-
-    // Show a tooltip of the current icon if available
-    if (label.visibleRect.width >= iconWidth * 2 && label.findFragmentAt(pointInLabel.x) == SimpleColoredComponent.FRAGMENT_ICON) {
-      icon.getToolTip(composite = false)?.let { return StringUtil.capitalize(it) }
-    }
-
-    return super.getToolTipText(event)
-  }
-
   override fun uiDataSnapshot(sink: DataSink) {
     DataSink.uiDataSnapshot(sink, info.component)
   }
 
-  override fun getAccessibleContext(): AccessibleContext = accessibleContext ?: AccessibleTabLabel()
+  override fun getAccessibleContext(): AccessibleContext {
+    if (accessibleContext == null) accessibleContext = AccessibleTabLabel()
+    return accessibleContext
+  }
 
   /** Merged UI Decoration. */
   @JvmRecord

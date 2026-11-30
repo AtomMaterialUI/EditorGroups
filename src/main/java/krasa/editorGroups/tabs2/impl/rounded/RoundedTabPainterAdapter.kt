@@ -18,8 +18,13 @@ class RoundedTabPainterAdapter : EditorGroupsTabPainterAdapter {
   val isEnabled: Boolean
     get() = EditorGroupsSettings.instance.isRoundedTabs
 
+  private val roundedPainter = RoundedTabPainter()
+
   override val tabPainter: EditorGroupsTabPainter
-    get() = if (isEnabled) RoundedTabPainter() else editorAdapter.tabPainter
+    get() = if (isEnabled) roundedPainter else editorAdapter.tabPainter
+
+  override val firstTabOffset: Int
+    get() = if (isEnabled) ROUNDED_FIRST_TAB_OFFSET else editorAdapter.firstTabOffset
 
   override fun paintBackground(
     label: EditorGroupTabLabel,
@@ -27,7 +32,6 @@ class RoundedTabPainterAdapter : EditorGroupsTabPainterAdapter {
     tabs: KrTabsImpl
   ) {
     if (!isEnabled) {
-      tabs.setFirstTabOffset(0)
       editorAdapter.paintBackground(label, g, tabs)
       return
     }
@@ -35,29 +39,29 @@ class RoundedTabPainterAdapter : EditorGroupsTabPainterAdapter {
     val info = label.info
     val isSelected = info == tabs.selectedInfo
     val isHovered = tabs.isHoveredTab(label)
-    val active = tabs.isActiveTabs(info)
 
     val rect = Rectangle(label.size)
     val g2d = g.create() as Graphics2D
 
     try {
       GraphicsUtil.setupAAPainting(g2d)
-      tabPainter.fillBackground(g2d, rect)
-      tabs.setFirstTabOffset(5)
+      roundedPainter.fillBackground(g2d, rect)
 
       val accentedRect = Rectangle(rect)
       JBInsets.removeFrom(accentedRect, JBInsets(5, 3, 5, 3))
 
-      (tabPainter as RoundedTabPainter).paintTab(
+      roundedPainter.paintTab(
         g = g2d,
         rect = accentedRect,
-        tabColor = info.tabColor,
-        active = active,
         selected = isSelected,
         hovered = isHovered
       )
     } finally {
       g2d.dispose()
     }
+  }
+
+  private companion object {
+    const val ROUNDED_FIRST_TAB_OFFSET = 5
   }
 }

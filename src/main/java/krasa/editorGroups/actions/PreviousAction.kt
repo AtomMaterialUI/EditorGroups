@@ -19,13 +19,15 @@ class PreviousAction : EditorGroupsAction(), CustomComponentAction {
     val panel = getEditorGroupPanel(anActionEvent)
 
     if (panel != null) {
-      val e = checkNotNull(anActionEvent.inputEvent)
-      val newTab = BitUtil.isSet(e.modifiersEx, InputEvent.CTRL_DOWN_MASK) && e is MouseEvent && e.clickCount > 0
+      // The event is null when invoked without a mouse or key event, e.g. from Search Everywhere
+      val e = anActionEvent.inputEvent
+      val modifiers = e?.modifiersEx ?: 0
+      val newTab = BitUtil.isSet(modifiers, InputEvent.CTRL_DOWN_MASK) && e is MouseEvent && e.clickCount > 0
 
       panel.goToPreviousTab(
         newTab = newTab,
-        newWindow = BitUtil.isSet(e.modifiersEx, InputEvent.SHIFT_DOWN_MASK),
-        split = Splitters.from(e)
+        newWindow = BitUtil.isSet(modifiers, InputEvent.SHIFT_DOWN_MASK),
+        split = e?.let { Splitters.from(it) } ?: Splitters.NONE
       )
     }
   }

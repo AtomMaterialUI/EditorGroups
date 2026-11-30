@@ -4,8 +4,6 @@ import com.intellij.util.ui.JBUI
 import krasa.editorGroups.tabs2.impl.KrTabsImpl
 import krasa.editorGroups.tabs2.label.EditorGroupTabInfo
 import krasa.editorGroups.tabs2.label.EditorGroupTabLabel
-import kotlin.math.max
-import kotlin.math.min
 
 class EditorGroupsScrollableSingleRowLayout(tabs: KrTabsImpl) : EditorGroupsSingleRowLayout(tabs) {
   override var scrollOffset: Int = 0
@@ -21,8 +19,6 @@ class EditorGroupsScrollableSingleRowLayout(tabs: KrTabsImpl) : EditorGroupsSing
     clampScrollOffsetToBounds(lastSingleRowLayout)
   }
 
-  override fun shouldRelayoutLabels(passInfo: EditorGroupsSingleRowPassInfo): Boolean = true
-
   /**
    * Clamps the scroll offset to ensure the content is within the bounds.
    *
@@ -36,14 +32,10 @@ class EditorGroupsScrollableSingleRowLayout(tabs: KrTabsImpl) : EditorGroupsSing
       return
     }
 
-    var max = data.requiredLength - data.toFitLength + this.moreRectAxisSize
     val actionInsets = tabs.actionsInsets
-    max += actionInsets.left + actionInsets.right
+    val max = data.requiredLength - data.toFitLength + this.moreRectAxisSize + actionInsets.left + actionInsets.right
 
-    this.scrollOffset = max(
-      0.0,
-      min(scrollOffset.toDouble(), max.toDouble())
-    ).toInt()
+    this.scrollOffset = scrollOffset.coerceIn(0, max.coerceAtLeast(0))
   }
 
   /**

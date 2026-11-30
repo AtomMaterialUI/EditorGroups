@@ -1,5 +1,6 @@
 package krasa.editorGroups.support
 
+import com.intellij.openapi.diagnostic.debug
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.project.Project
@@ -13,14 +14,16 @@ import krasa.editorGroups.model.RegexGroupModel
 import krasa.editorGroups.model.Scope
 import krasa.editorGroups.settings.EditorGroupsSettings
 import java.util.regex.Matcher
+import kotlin.time.TimeSource
 
-open class RegexFileResolver(private val project: Project) {
-  protected var links: MutableSet<VirtualFile> = HashSet()
+class RegexFileResolver(private val project: Project) {
+  private val links: MutableSet<VirtualFile> = HashSet()
+  private val log = thisLogger()
 
   fun resolveRegexGroupLinks(regexGroup: RegexGroup, currentFile: VirtualFile?): List<Link> {
-    thisLogger().debug("<resolveRegexGroupLinks") // NON-NLS
+    log.debug { "<resolveRegexGroupLinks" } // NON-NLS
 
-    val start = System.currentTimeMillis()
+    val start = TimeSource.Monotonic.markNow()
     val regexGroupModel = regexGroup.regexGroupModel
     val referenceMatcher = regexGroup.referenceMatcher
 
@@ -50,14 +53,14 @@ open class RegexFileResolver(private val project: Project) {
         }
     } catch (e: TooManyFilesException) {
       e.showNotification()
-      thisLogger().warn("Found too many matching files, skipping. Size=${links.size} $regexGroup") // NON-NLS
-      thisLogger().debug(links.toString())
+      log.warn("Found too many matching files, skipping. Size=${links.size} $regexGroup") // NON-NLS
+      log.debug { links.toString() }
     }
 
-    val duration = System.currentTimeMillis() - start
-    if (duration > DURATION) thisLogger().warn("<resolveRegexGroup ${duration}ms $regexGroup; links=$links") // NON-NLS
+    val duration = start.elapsedNow().inWholeMilliseconds
+    if (duration > DURATION) log.warn("<resolveRegexGroup ${duration}ms $regexGroup; links=$links") // NON-NLS
 
-    thisLogger().debug("<resolveRegexGroup ${duration}ms links=$links") // NON-NLS
+    log.debug { "<resolveRegexGroup ${duration}ms links=$links" } // NON-NLS
 
     return Link.fromVirtualFiles(links, project)
   }

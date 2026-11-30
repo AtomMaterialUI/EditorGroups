@@ -1,11 +1,9 @@
-@file:Suppress("detekt:TooGenericExceptionThrown") // NON-NLS
-
 package krasa.editorGroups.support
 
 import com.intellij.icons.AllIcons
-import com.intellij.ide.DataManager
 import com.intellij.ide.ui.UISettings
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.options.ex.Settings
 import com.intellij.openapi.project.Project
@@ -20,11 +18,7 @@ import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.util.IconUtil.computeFileIcon
 import com.intellij.util.ReflectionUtil
 import krasa.editorGroups.model.Link
-import java.awt.Component
 import java.io.File
-import java.io.IOException
-import java.util.*
-import java.util.concurrent.ExecutionException
 import javax.swing.Icon
 
 const val EDITOR_GROUP_TAB_MENU: String = "krasa.editorGroups.EditorGroupsTabPopupMenu"
@@ -78,13 +72,14 @@ fun cutExtension(result: String, separator: String): String {
  * @return The file icon.
  */
 fun getFileIcon(path: String?, project: Project?): Icon {
-  if (path == null) return AllIcons.FileTypes.Any_type
+  return getFileIcon(path?.let { getFileByPath(it) }, project)
+}
 
-  return ApplicationManager.getApplication().runReadAction<Icon> {
-    val file = getFileByPath(path)
-    if (file == null) AllIcons.FileTypes.Any_type
-    else computeFileIcon(file, Iconable.ICON_FLAG_READ_STATUS, project)
-  }
+/** Gets the icon of an already resolved [file], avoiding a second VFS lookup. */
+fun getFileIcon(file: VirtualFile?, project: Project?): Icon {
+  if (file == null) return AllIcons.FileTypes.Any_type
+
+  return runReadActionBlocking { computeFileIcon(file, Iconable.ICON_FLAG_READ_STATUS, project) }
 }
 
 /**
@@ -95,19 +90,9 @@ fun getFileIcon(path: String?, project: Project?): Icon {
  * @return
  */
 fun getFileByPath(path: String, currentFile: VirtualFile?): VirtualFile? {
-  if (ApplicationManager.getApplication().isDispatchThread) {
-    return findFileByPath(path, currentFile, refresh = false)
-  }
-
-  try {
-    return ApplicationManager.getApplication().executeOnPooledThread<VirtualFile?> {
-      findFileByPath(path, currentFile, refresh = true)
-    }.get()
-  } catch (e: ExecutionException) {
-    throw RuntimeException(e)
-  } catch (e: InterruptedException) {
-    throw RuntimeException(e)
-  }
+  // A synchronous VFS refresh is forbidden under read access (which includes the EDT)
+  val refresh = !ApplicationManager.getApplication().isReadAccessAllowed
+  return findFileByPath(path, currentFile, refresh)
 }
 
 private fun findFileByPath(path: String, currentFile: VirtualFile?, refresh: Boolean): VirtualFile? {
@@ -154,16 +139,6 @@ fun getFileByPath(path: String): VirtualFile? = getFileByPath(path, null)
 fun getFileByPath(link: Link): VirtualFile? = getFileByPath(link.path)
 
 /**
- * Resolves a file by its path in the whole file system.
- *
- * @param path the path of the file to resolve
- * @return the resolved VirtualFile, or null if the file is not found
- */
-fun getNullableFileByPath(path: String?): VirtualFile? {
-  return getFileByPath(path ?: return null, null)
-}
-
-/**
  * Retrieves a virtual file by its absolute path.
  *
  * @param path the absolute path of the file
@@ -173,41 +148,20 @@ fun getVirtualFileByAbsolutePath(path: String): VirtualFile? = if (File(path).ex
 
 /** Get file from text editor. */
 fun getFileFromTextEditor(textEditor: FileEditor): VirtualFile =
-  unwrapPreview(textEditor.file) ?: throw RuntimeException("File not found for $textEditor")
+  unwrapPreview(textEditor.file) ?: error("File not found for $textEditor")
 
 /**
  * Return the file after trying to unwrap it from another plugin's wrap, if
  * necessary.
  */
 fun unwrapPreview(file: VirtualFile?): VirtualFile? {
-  var result = file ?: return null
+  val result = file ?: return null
 
-  try {
-    // Compatibility with Quick File Preview plugin
-    if (result.javaClass.getPackage().name.startsWith("net.seesharpsoft")) {
-      val source = ReflectionUtil.getMethod(result.javaClass, "getSource")
-      result = Objects.requireNonNull(source)?.invoke(result) as VirtualFile
-    }
-  } catch (e: Throwable) {
-    //
-    throw RuntimeException(e)
-  }
+  // Compatibility with Quick File Preview plugin
+  if (!result.javaClass.name.startsWith("net.seesharpsoft")) return result
 
-  return result
-}
-
-/**
- * Returns the canonical path of the given file.
- *
- * @param file the file to get the canonical path of
- * @return the canonical path of the given file
- * @throws RuntimeException if an IOException occurs while getting the
- *    canonical path
- */
-fun getCanonicalPath(file: File): String = try {
-  file.canonicalPath
-} catch (e: IOException) {
-  throw java.lang.RuntimeException(e)
+  val getSource = ReflectionUtil.getMethod(result.javaClass, "getSource") ?: return result
+  return getSource.invoke(result) as? VirtualFile ?: result
 }
 
 /**
@@ -220,44 +174,7 @@ fun isJarOrZip(file: VirtualFile): Boolean {
   if (file.isDirectory) return false
 
   val name = file.name
-  return listOf(".jar", ".zip").any { StringUtil.endsWithIgnoreCase(name, it) }
-}
-
-/**
- * Checks if a given CharSequence is blank.
- *
- * @param cs The CharSequence to check for blankness. It can be null.
- * @return true if the input CharSequence is blank, false otherwise.
- */
-@Suppress("unused") // NON-NLS
-fun isBlank(cs: CharSequence?): Boolean {
-  if (cs == null) return true
-
-  val strLen = cs.length
-  if (strLen == 0) return true
-
-  return cs.indices.all { Character.isWhitespace(cs[it]) }
-}
-
-/**
- * Retrieves the settings associated with the specified component.
- *
- * @param component The component for which settings are to be retrieved.
- * @return The settings associated with the component, or null if no
- *    settings are found.
- */
-fun getSettings(component: Component): Settings? = Settings.KEY.getData(DataManager.getInstance().getDataContext(component))
-
-/**
- * Navigates to the settings page associated with a specific component.
- *
- * @param component The component for which the settings page is to be
- *    navigated.
- * @param name The name of the settings page to navigate to.
- */
-fun navigateToSettingsPage(component: Component, name: String) {
-  val settings = getSettings(component) ?: return
-  settings.select(settings.find(name))
+  return StringUtil.endsWithIgnoreCase(name, ".jar") || StringUtil.endsWithIgnoreCase(name, ".zip")
 }
 
 /**

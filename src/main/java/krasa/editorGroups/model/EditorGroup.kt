@@ -1,5 +1,6 @@
 package krasa.editorGroups.model
 
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vfs.VirtualFile
@@ -8,7 +9,6 @@ import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.getFileByPath
 import krasa.editorGroups.support.toPresentableName
 import org.jetbrains.annotations.NonNls
-import java.awt.Color
 import javax.swing.Icon
 
 abstract class EditorGroup {
@@ -29,12 +29,6 @@ abstract class EditorGroup {
     get() = !isValid
 
   abstract val switchDescription: String?
-
-  open val bgColor: Color?
-    get() = null
-
-  open val fgColor: Color?
-    get() = null
 
   open val isAuto: Boolean = false
 
@@ -83,18 +77,6 @@ abstract class EditorGroup {
   }
 
   /**
-   * Checks if the given project contains a link with the specified current file path.
-   *
-   * @param project the project to check for links
-   * @param currentFilePath the path of the current file
-   * @return true if the project contains a link with the specified current file path, false otherwise
-   */
-  fun containsLink(project: Project, currentFilePath: String): Boolean {
-    val links = getLinks(project)
-    return links.any { it.path.contains(currentFilePath) }
-  }
-
-  /**
    * Checks if the given project contains a link with the specified current file.
    *
    * @param project the project to check for links
@@ -129,8 +111,9 @@ abstract class EditorGroup {
    * @return the first existing file, or null if not found
    */
   fun getFirstExistingFile(project: Project): VirtualFile? = getLinks(project)
-    .map { getFileByPath(it) }
-    .firstOrNull { it != null && it.exists() && !it.isDirectory }
+    .asSequence()
+    .mapNotNull { getFileByPath(it) }
+    .firstOrNull { it.exists() && !it.isDirectory }
 
   /**
    * Returns the tab title for the editor group.
@@ -192,6 +175,26 @@ abstract class EditorGroup {
 
     /** EMPTY group placeholder. */
     @JvmField
-    val EMPTY: EditorGroup = EditorGroupIndexValue(NOT_EXISTS, NOT_EXISTS, false).setLinks(emptyList())
+    val EMPTY: EditorGroup = EmptyGroup
+  }
+
+  private object EmptyGroup : EditorGroup() {
+    override val id: String = NOT_EXISTS
+    override val title: String = NOT_EXISTS
+    override val isValid: Boolean = false
+    override val switchDescription: String
+      get() = message("owner.0", ownerPath)
+
+    override fun icon(): Icon = AllIcons.Actions.GroupByModule
+
+    override fun invalidate(): Unit = Unit
+
+    override fun size(project: Project): Int = 0
+
+    override fun getLinks(project: Project): List<Link> = emptyList()
+
+    override fun isOwner(ownerPath: String): Boolean = false
+
+    override fun toString(): String = "EditorGroup.EMPTY"
   }
 }
