@@ -7,13 +7,19 @@ import com.intellij.ui.JBColor
 import java.awt.Color
 import java.util.concurrent.ConcurrentHashMap
 
-/** Holds the decoration color of each open Tab Group, keyed by file path. In-memory only. */
+/**
+ * Holds the decoration color of each open Tab Group, keyed by file path.
+ * In-memory only.
+ */
 @Service(Service.Level.PROJECT)
 class TabGroupColors {
   private val colors: MutableMap<String, Color> = ConcurrentHashMap()
 
-  /** Replaces the colors; [groupKeys] maps a file path to its Tab Group key (only files in a Tab Group). */
-  fun assign(groupKeys: Map<String, String>) {
+  /**
+   * Replaces the colors; [groupKeys] maps a file path to its Tab Group key
+   * (only files in a Tab Group).
+   */
+  fun assignColors(groupKeys: Map<String, String>) {
     colors.clear()
     val colorOfGroup = HashMap<String, Color>()
     groupKeys.forEach { (path, key) ->

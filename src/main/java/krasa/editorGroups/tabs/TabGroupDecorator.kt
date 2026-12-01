@@ -5,21 +5,33 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.tabs.JBTabsEx
 import com.intellij.ui.tabs.TabInfo
 import com.intellij.ui.tabs.TabsListener
+import com.intellij.util.concurrency.annotations.RequiresBlockingContext
+import krasa.editorGroups.model.EditorGroup
+import krasa.editorGroups.services.AutoGroupProvider
 import krasa.editorGroups.services.TabGroupColors
 import java.util.*
 import javax.swing.JComponent
 
 @Service(Service.Level.PROJECT)
 class TabGroupDecorator(private val project: Project) : Disposable {
+  /** Keep keys per tab strip. */
   private val groupKeys = WeakHashMap<JBTabsEx, Map<String, String>>()
+
+  /** Keep listeners per tab strip. */
   private val listening = WeakHashMap<JBTabsEx, Boolean>()
 
+  /** Keep autoreorder state per tab strip. */
+  private val auto = WeakHashMap<JBTabsEx, Boolean>()
+
+  /** Apply decoration to a tab strip. */
   fun apply(tabs: JBTabsEx, keys: Map<String, String>) {
+    auto.remove(tabs)
     groupKeys[tabs] = keys
     listen(tabs)
     reapply(tabs)
@@ -27,16 +39,93 @@ class TabGroupDecorator(private val project: Project) : Disposable {
 
   /** Removes the decoration and restores the original borders. */
   fun clear(tabs: JBTabsEx) {
+    auto.remove(tabs)
     groupKeys.remove(tabs)
     reapply(tabs)
   }
 
+  /** Start autogroup on a tab strip. */
+  fun autoGroup(tabs: JBTabsEx, sort: Boolean) {
+    auto[tabs] = true
+    listen(tabs)
+
+    if (sort) {
+      sortByFolder(tabs)
+    }
+    refreshAuto(tabs)
+  }
+
+  /** Maps the path of each open file to its Parent Folder Group key. */
+  private fun getFolderKeys(tabs: JBTabsEx): Map<String, String> {
+    val files = tabs.tabs.mapNotNull { it.`object` as? VirtualFile }
+    val provider = AutoGroupProvider.getInstance(project)
+    val groups = HashMap<String, EditorGroup?>()
+
+    val keyOf = HashMap<String, String>()
+    files.forEach { file ->
+      val parent = file.parent ?: return@forEach
+      try {
+        // Only group files that are linked to the same parent folder group; files in different groups are not grouped together.
+        val group = groups.getOrPut(parent.path) { provider.getFolderGroup(file) } ?: return@forEach
+        if (group.containsLink(project, file)) {
+          keyOf[file.path] = parent.path
+        }
+      } catch (e: ProcessCanceledException) {
+        throw e
+      } catch (e: Exception) {
+        thisLogger().debug("Cannot resolve the folder group of ${file.path}", e)
+      }
+    }
+
+    // Only keep groups that have two or more files in the tab strip
+    val sizes = keyOf.values.groupingBy { it }.eachCount()
+    return keyOf.filterValues { (sizes[it] ?: 0) >= 2 }
+  }
+
+  private fun sortByFolder(tabs: JBTabsEx) {
+    try {
+      val infos = tabs.tabs
+      val folderKeys = getFolderKeys(tabs)
+
+      val keyOf = { info: TabInfo ->
+        (info.`object` as? VirtualFile)?.let { folderKeys[it.path] ?: it.path } ?: ("\uFFFF" + info.text)
+      }
+
+      val firstIndex = HashMap<String, Int>()
+      infos.forEachIndexed { i, info -> firstIndex.putIfAbsent(keyOf(info), i) }
+
+      val order = infos.withIndex().associate { it.value to it.index }
+
+      // Sort by indexed tabs, then the usual order for non indexed
+      tabs.sortTabs(compareBy<TabInfo> { firstIndex[keyOf(it)] ?: 0 }
+        .thenBy { order[it] ?: 0 })
+    } catch (e: Throwable) {
+      thisLogger().debug("Cannot sort tabs by folder", e)
+    }
+  }
+
+  private fun refreshAuto(tabs: JBTabsEx) {
+    val keys = getFolderKeys(tabs)
+    groupKeys[tabs] = keys
+
+    // Colors are shared by all windows, so assign over the union of known windows.
+    val all = HashMap<String, String>()
+    groupKeys.forEach { (_, k) -> all.putAll(k) }
+
+    TabGroupColors.getInstance(project).assignColors(all)
+    reapply(tabs)
+  }
+
+  /** Add listeners for reapplying the decorations. */
   private fun listen(tabs: JBTabsEx) {
     if (listening.put(tabs, true) != null) return
+
     try {
       tabs.addListener(object : TabsListener {
         override fun tabsMoved() = scheduleReapply(tabs)
+
         override fun tabRemoved(tabToRemove: TabInfo) = scheduleReapply(tabs)
+
         override fun selectionChanged(oldSelection: TabInfo?, newSelection: TabInfo?) = scheduleReapply(tabs)
       }, this)
     } catch (e: Throwable) {
@@ -44,31 +133,38 @@ class TabGroupDecorator(private val project: Project) : Disposable {
     }
   }
 
+  @RequiresBlockingContext
   private fun scheduleReapply(tabs: JBTabsEx) {
-    ApplicationManager.getApplication().invokeLater({ reapply(tabs) }, project.disposed)
+    ApplicationManager.getApplication().invokeLater({
+      when {
+        auto.containsKey(tabs) -> refreshAuto(tabs)
+        else                   -> reapply(tabs)
+      }
+    }, project.disposed)
   }
 
   private fun reapply(tabs: JBTabsEx) {
     try {
       val keys = groupKeys[tabs] ?: emptyMap()
-      val colors = TabGroupColors.getInstance(project)
+      val tabGroupColors = TabGroupColors.getInstance(project)
       val infos = tabs.tabs
       val tabKeys = infos.map { info -> (info.`object` as? VirtualFile)?.path?.let { keys[it] } }
 
       infos.forEachIndexed { index, info ->
         val label = tabs.getTabLabel(info) as? JComponent ?: return@forEachIndexed
-        val original = when (val current = label.border) {
+        val originalBorder = when (val current = label.border) {
           is TabGroupBorder -> current.original
           else              -> current
         }
 
         val key = tabKeys[index]
-        val color = (info.`object` as? VirtualFile)?.path?.let { colors.getColor(it) }
+        val color = (info.`object` as? VirtualFile)?.path?.let { tabGroupColors.getColor(it) }
+        // Get the position of the tab (start, middle or end of the group)
         val position = key?.let { position(tabKeys, index, it) }
 
         label.border = when {
-          key == null || color == null || position == null -> original
-          else                                             -> TabGroupBorder(original, color, position)
+          key == null || color == null || position == null -> originalBorder
+          else                                             -> TabGroupBorder(originalBorder, color, position)
         }
         label.repaint()
       }
@@ -84,6 +180,7 @@ class TabGroupDecorator(private val project: Project) : Disposable {
   private fun position(tabKeys: List<String?>, index: Int, key: String): TabGroupPosition? {
     val hasPrevious = index > 0 && tabKeys[index - 1] == key
     val hasNext = index < tabKeys.lastIndex && tabKeys[index + 1] == key
+
     return when {
       hasPrevious && hasNext -> TabGroupPosition.MIDDLE
       hasNext                -> TabGroupPosition.START

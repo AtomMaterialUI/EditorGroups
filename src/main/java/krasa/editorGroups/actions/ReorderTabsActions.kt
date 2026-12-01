@@ -65,7 +65,7 @@ abstract class ReorderTabsAction(
       }
     }.toMap()
 
-    TabGroupColors.getInstance(project).assign(groupKeys)
+    TabGroupColors.getInstance(project).assignColors(groupKeys)
     TabGroupDecorator.getInstance(project).apply(tabs, groupKeys)
   }
 
