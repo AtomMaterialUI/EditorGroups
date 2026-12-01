@@ -37,6 +37,7 @@ Show all files and line bookmarks from your bookmark groups.
 Open tabs are automatically grouped by Parent Folder Group (only files indexed by the folder group of their parent count): a newly opened tab is placed next to the other tabs of its folder, and bubbles update when tabs open, close or move (until you run a Reorder action or **Clear Tab Groups**). Right-click an editor tab and open **Reorder Tabs** to regroup the open tabs of the current editor window by parent folder, filename, logical name or bookmark group.
 Tabs that share a key are placed next to each other and wrapped in a translucent, colored rounded bubble spanning the whole group, like a tab group in Chrome; tabs alone in their key are left undecorated.
 The tab background is not changed (the bubble is translucent), so the IDE's File Colors keep working.
+Use **Automatic Tab Grouping** in the same menu to switch the criterion of the automatic grouping for the current editor window: parent folder (default), same name, logical name, regex group or bookmark group (the group last displayed for the file, else the first matching one).
 Use **Clear Tab Groups** in the same menu to remove the decoration (the tab order is not restored).
 
 Notes:

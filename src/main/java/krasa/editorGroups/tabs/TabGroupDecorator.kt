@@ -12,9 +12,15 @@ import com.intellij.ui.tabs.JBTabsEx
 import com.intellij.ui.tabs.TabInfo
 import com.intellij.ui.tabs.TabsListener
 import com.intellij.util.concurrency.annotations.RequiresBlockingContext
+import krasa.editorGroups.index.LastGroupCache
+import krasa.editorGroups.model.BookmarksGroup
 import krasa.editorGroups.model.EditorGroup
+import krasa.editorGroups.model.RegexGroup
 import krasa.editorGroups.services.AutoGroupProvider
+import krasa.editorGroups.services.ExternalGroupProvider
+import krasa.editorGroups.services.RegexGroupProvider
 import krasa.editorGroups.services.TabGroupColors
+import krasa.editorGroups.support.getNameWithoutTypeAndExt
 import java.util.*
 import javax.swing.JComponent
 
@@ -28,6 +34,18 @@ class TabGroupDecorator(private val project: Project) : Disposable {
 
   /** Keep autoreorder state per tab strip. */
   private val auto = WeakHashMap<JBTabsEx, Boolean>()
+
+  /** Keep the grouping mode per tab strip. */
+  private val modes = WeakHashMap<JBTabsEx, TabGroupMode>()
+
+  /** Returns the grouping mode of a tab strip. */
+  fun getMode(tabs: JBTabsEx): TabGroupMode = modes[tabs] ?: TabGroupMode.PARENT_FOLDER
+
+  /** Switches the grouping mode of a tab strip and regroups it. */
+  fun setMode(tabs: JBTabsEx, mode: TabGroupMode) {
+    modes[tabs] = mode
+    autoGroup(tabs, sort = true)
+  }
 
   /** Apply decoration to a tab strip. */
   fun apply(tabs: JBTabsEx, keys: Map<String, String>) {
@@ -55,8 +73,13 @@ class TabGroupDecorator(private val project: Project) : Disposable {
     refreshAuto(tabs)
   }
 
-  /** Maps the path of each open file to its Parent Folder Group key. */
+  /** Maps the path of each open file to its key in the current mode. */
   private fun getFolderKeys(tabs: JBTabsEx): Map<String, String> {
+    // Parent folder mode keeps the folder group lookup
+    if (getMode(tabs) != TabGroupMode.PARENT_FOLDER) {
+      return getModeKeys(tabs, getMode(tabs))
+    }
+
     val files = tabs.tabs.mapNotNull { it.`object` as? VirtualFile }
     val provider = AutoGroupProvider.getInstance(project)
     val groups = HashMap<String, EditorGroup?>()
@@ -80,6 +103,55 @@ class TabGroupDecorator(private val project: Project) : Disposable {
     // Only keep groups that have two or more files in the tab strip
     val sizes = keyOf.values.groupingBy { it }.eachCount()
     return keyOf.filterValues { (sizes[it] ?: 0) >= 2 }
+  }
+
+  /** Maps the path of each open file to a key for the non-folder modes; keys shared by fewer than two tabs are dropped. */
+  private fun getModeKeys(tabs: JBTabsEx, mode: TabGroupMode): Map<String, String> {
+    val keyOf = HashMap<String, String>()
+    tabs.tabs.mapNotNull { it.`object` as? VirtualFile }.forEach { file ->
+      try {
+        val key = when (mode) {
+          TabGroupMode.SAME_NAME    -> file.nameWithoutExtension
+          TabGroupMode.LOGICAL_NAME -> getNameWithoutTypeAndExt(file.name).toString()
+          TabGroupMode.REGEX        -> getRegexKey(file)
+          TabGroupMode.BOOKMARK     -> getBookmarkKey(file)
+          else                      -> null
+        }
+
+        if (!key.isNullOrEmpty()) {
+          keyOf[file.path] = key
+        }
+      } catch (e: ProcessCanceledException) {
+        throw e
+      } catch (e: Exception) {
+        thisLogger().debug("Cannot resolve the group of ${file.path}", e)
+      }
+    }
+
+    val sizes = keyOf.values.groupingBy { it }.eachCount()
+    return keyOf.filterValues { (sizes[it] ?: 0) >= 2 }
+  }
+
+  /** Regex group last displayed for the file, else the first matching one. */
+  private fun getRegexKey(file: VirtualFile): String? {
+    val displayed = LastGroupCache.getInstance(project)
+      .getLastEditorGroup(file, file.path, includeAutoGroups = false, includeFavorites = true, stub = false)
+
+    return when {
+      displayed is RegexGroup -> displayed.id
+      else                    -> RegexGroupProvider.getInstance(project).findFirstMatchingRegexGroup(file).takeIf { it.isValid }?.id
+    }
+  }
+
+  /** Bookmark group last displayed for the file, else the first one containing it. */
+  private fun getBookmarkKey(file: VirtualFile): String? {
+    val displayed = LastGroupCache.getInstance(project)
+      .getLastEditorGroup(file, file.path, includeAutoGroups = false, includeFavorites = true, stub = false)
+
+    return when {
+      displayed is BookmarksGroup -> displayed.id
+      else                        -> ExternalGroupProvider.getInstance(project).findGroups(file).firstOrNull()?.id
+    }
   }
 
   private fun sortByFolder(tabs: JBTabsEx) {

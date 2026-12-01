@@ -335,6 +335,18 @@
                         class="krasa.editorGroups.actions.ReorderTabsByBookmarksAction"
                         icon="AllIcons.General.Pin_tab"/>
                 <separator/>
+                <group id="krasa.editorGroups.TabGroupMode" popup="true" icon="AllIcons.Actions.GroupBy">
+                    <action id="krasa.editorGroups.TabGroupMode.ParentFolder"
+                            class="krasa.editorGroups.actions.TabGroupModeParentFolderAction"/>
+                    <action id="krasa.editorGroups.TabGroupMode.SameName"
+                            class="krasa.editorGroups.actions.TabGroupModeSameNameAction"/>
+                    <action id="krasa.editorGroups.TabGroupMode.LogicalName"
+                            class="krasa.editorGroups.actions.TabGroupModeLogicalNameAction"/>
+                    <action id="krasa.editorGroups.TabGroupMode.Regex"
+                            class="krasa.editorGroups.actions.TabGroupModeRegexAction"/>
+                    <action id="krasa.editorGroups.TabGroupMode.Bookmark"
+                            class="krasa.editorGroups.actions.TabGroupModeBookmarkAction"/>
+                </group>
                 <action id="krasa.editorGroups.ClearTabGroups"
                         class="krasa.editorGroups.actions.ClearTabGroupsAction"
                         icon="AllIcons.Actions.GC"/>
