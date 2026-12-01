@@ -2,6 +2,7 @@ package krasa.editorGroups.tabs
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.thisLogger
@@ -20,6 +21,7 @@ import krasa.editorGroups.services.AutoGroupProvider
 import krasa.editorGroups.services.ExternalGroupProvider
 import krasa.editorGroups.services.RegexGroupProvider
 import krasa.editorGroups.services.TabGroupColors
+import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.support.getNameWithoutTypeAndExt
 import java.util.*
 import javax.swing.JComponent
@@ -37,6 +39,31 @@ class TabGroupDecorator(private val project: Project) : Disposable {
 
   /** Keep the grouping mode per tab strip. */
   private val modes = WeakHashMap<JBTabsEx, TabGroupMode>()
+
+  init {
+    // Redraw or clear the decorations when the settings change
+    ApplicationManager.getApplication().messageBus.connect(this)
+      .subscribe(EditorGroupsSettings.TOPIC, object : EditorGroupsSettings.SettingsNotifier {
+        override fun configChanged(config: EditorGroupsSettings) = onSettingsChanged()
+      })
+  }
+
+  private fun onSettingsChanged() {
+    ApplicationManager.getApplication().invokeLater({
+      val enabled = EditorGroupsSettings.instance.isAutoGroupTabs
+      FileEditorManagerEx.getInstanceEx(project).windows.forEach { window ->
+        val tabs = window.tabbedPane.tabs as? JBTabsEx ?: return@forEach
+
+        when {
+          // Auto grouping was switched off: remove the automatic decorations
+          !enabled && auto[tabs] == true -> clear(tabs)
+          // Auto grouping was switched on: group the tabs now
+          enabled && auto[tabs] != true && groupKeys[tabs] == null -> autoGroup(tabs, sort = true)
+          else -> reapply(tabs)
+        }
+      }
+    }, project.disposed)
+  }
 
   /** Returns the grouping mode of a tab strip. */
   fun getMode(tabs: JBTabsEx): TabGroupMode = modes[tabs] ?: TabGroupMode.PARENT_FOLDER
@@ -218,6 +245,8 @@ class TabGroupDecorator(private val project: Project) : Disposable {
   private fun reapply(tabs: JBTabsEx) {
     try {
       val keys = groupKeys[tabs] ?: emptyMap()
+      // Style chosen in the settings
+      val style = TabGroupStyle.fromName(EditorGroupsSettings.instance.tabGroupStyle)
       val tabGroupColors = TabGroupColors.getInstance(project)
       val infos = tabs.tabs
       val tabKeys = infos.map { info -> (info.`object` as? VirtualFile)?.path?.let { keys[it] } }
@@ -236,7 +265,7 @@ class TabGroupDecorator(private val project: Project) : Disposable {
 
         label.border = when {
           key == null || color == null || position == null -> originalBorder
-          else                                             -> TabGroupBorder(originalBorder, color, position)
+          else                                             -> TabGroupBorder(originalBorder, color, position, style)
         }
         label.repaint()
       }

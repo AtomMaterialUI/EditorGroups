@@ -22,7 +22,8 @@ enum class TabGroupPosition { START, MIDDLE, END }
 class TabGroupBorder(
   val original: Border?,
   private val color: Color,
-  private val position: TabGroupPosition
+  private val position: TabGroupPosition,
+  private val style: TabGroupStyle = TabGroupStyle.PILL
 ) : Border {
   override fun paintBorder(c: Component, g: Graphics, x: Int, y: Int, width: Int, height: Int) {
     original?.paintBorder(c, g, x, y, width, height)
@@ -36,7 +37,9 @@ class TabGroupBorder(
       val inset = JBUI.scale(INSET_V).toDouble()
       val w = width.toDouble()
       val bubbleHeight = height - 2 * inset
-      if (bubbleHeight <= 0) return
+      if (bubbleHeight <= 0) {
+        return
+      }
 
       // The pill is laid out in this tab's coordinates and extended past the
       // edges that continue into a neighbour; the graphics clip trims it.
@@ -48,17 +51,35 @@ class TabGroupBorder(
         TabGroupPosition.END -> w - gap
         else                 -> 2 * w
       }
+
+      // Underline style draws only a bar along the bottom
+      if (style == TabGroupStyle.UNDERLINE) {
+        val thickness = JBUI.scale(UNDERLINE_THICKNESS).toDouble()
+        g2.color = withAlpha(color, OUTLINE_ALPHA)
+        g2.fill(RoundRectangle2D.Double(left, height - thickness, right - left, thickness, thickness, thickness))
+
+        return
+      }
+
+      // Corner arc: full height for the pill, small radius for the other shapes
+      val arc = when (style) {
+        TabGroupStyle.PILL -> bubbleHeight
+        else               -> JBUI.scale(CORNER_ARC).toDouble()
+      }
       val shape = RoundRectangle2D.Double(
         left + 0.5,
         inset + 0.5,
         right - left - 1.0,
         bubbleHeight - 1.0,
-        bubbleHeight,
-        bubbleHeight
+        arc,
+        arc
       )
 
-      g2.color = withAlpha(color, FILL_ALPHA)
-      g2.fill(shape)
+      // Border style has no fill, only the outline
+      if (style != TabGroupStyle.BORDER) {
+        g2.color = withAlpha(color, FILL_ALPHA)
+        g2.fill(shape)
+      }
 
       g2.stroke = BasicStroke(JBUI.scale(1).toFloat())
       g2.color = withAlpha(color, OUTLINE_ALPHA)
@@ -79,5 +100,7 @@ class TabGroupBorder(
     const val INSET_V = 3
     const val FILL_ALPHA = 70
     const val OUTLINE_ALPHA = 200
+    const val CORNER_ARC = 6
+    const val UNDERLINE_THICKNESS = 3
   }
 }

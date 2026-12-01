@@ -80,6 +80,12 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
 
     // Islands
     var isRoundedTabs: Boolean by property(true)
+
+    // Auto-reorder and decorate open tabs
+    var isAutoGroupTabs: Boolean by property(true)
+
+    // Style of the Tab Group decoration (TabGroupStyle name)
+    var tabGroupStyle: String? by string("PILL")
   }
 
   @EditorGroupSetting([EditorGroupSetting.Category.REGEX, EditorGroupSetting.Category.GROUPS])
@@ -243,6 +249,20 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
       state.isRoundedTabs = value
     }
 
+  @EditorGroupSetting([EditorGroupSetting.Category.GROUPS, EditorGroupSetting.Category.TABS])
+  var isAutoGroupTabs: Boolean
+    get() = state.isAutoGroupTabs
+    set(value) {
+      state.isAutoGroupTabs = value
+    }
+
+  @EditorGroupSetting([EditorGroupSetting.Category.UI, EditorGroupSetting.Category.TABS])
+  var tabGroupStyle: String
+    get() = state.tabGroupStyle ?: "PILL"
+    set(value) {
+      state.tabGroupStyle = value
+    }
+
   fun fireChanged() {
     ApplicationManager.getApplication().messageBus
       .syncPublisher(TOPIC)
@@ -265,6 +285,8 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     clone.isInitializeSynchronously = this.isInitializeSynchronously
     clone.isRememberLastGroup = this.isRememberLastGroup
     clone.isRoundedTabs = this.isRoundedTabs
+    clone.isAutoGroupTabs = this.isAutoGroupTabs
+    clone.tabGroupStyle = this.tabGroupStyle
     clone.isSelectRegexGroup = this.isSelectRegexGroup
     clone.isShowMeta = this.isShowMeta
     clone.isShowPanel = this.isShowPanel
@@ -292,6 +314,8 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     this.isInitializeSynchronously = state.isInitializeSynchronously
     this.isRememberLastGroup = state.isRememberLastGroup
     this.isRoundedTabs = state.isRoundedTabs
+    this.isAutoGroupTabs = state.isAutoGroupTabs
+    this.tabGroupStyle = state.tabGroupStyle
     this.isSelectRegexGroup = state.isSelectRegexGroup
     this.isShowMeta = state.isShowMeta
     this.isShowPanel = state.isShowPanel
@@ -331,6 +355,8 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     this.isInitializeSynchronously = false
     this.isRememberLastGroup = true
     this.isRoundedTabs = true
+    this.isAutoGroupTabs = true
+    this.tabGroupStyle = "PILL"
     this.isSelectRegexGroup = false
     this.isShowPanel = true
     this.isShowMeta = true
@@ -364,6 +390,8 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     if (isInitializeSynchronously != other.isInitializeSynchronously) return false
     if (isRememberLastGroup != other.isRememberLastGroup) return false
     if (isRoundedTabs != other.isRoundedTabs) return false
+    if (isAutoGroupTabs != other.isAutoGroupTabs) return false
+    if (tabGroupStyle != other.tabGroupStyle) return false
     if (isSelectRegexGroup != other.isSelectRegexGroup) return false
     if (isShowMeta != other.isShowMeta) return false
     if (isShowPanel != other.isShowPanel) return false
@@ -393,6 +421,8 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     result = 31 * result + isInitializeSynchronously.hashCode()
     result = 31 * result + isRememberLastGroup.hashCode()
     result = 31 * result + isRoundedTabs.hashCode()
+    result = 31 * result + isAutoGroupTabs.hashCode()
+    result = 31 * result + tabGroupStyle.hashCode()
     result = 31 * result + isShowMeta.hashCode()
     result = 31 * result + isShowPanel.hashCode()
     result = 31 * result + isShowSize.hashCode()
@@ -420,6 +450,8 @@ class EditorGroupsSettings : SimplePersistentStateComponent<EditorGroupsSettings
     |isInitializeSynchronously=$isInitializeSynchronously,
     |isRememberLastGroup=$isRememberLastGroup,
     |isRoundedTabs=${isRoundedTabs},
+    |isAutoGroupTabs=$isAutoGroupTabs,
+    |tabGroupStyle=$tabGroupStyle,
     |isSelectRegexGroup=$isSelectRegexGroup,
     |isShowMeta=$isShowMeta,
     |isShowPanel=$isShowPanel,

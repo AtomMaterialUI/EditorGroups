@@ -14,6 +14,8 @@ import krasa.editorGroups.settings.EditorGroupsSettings.Companion.MAX_TAB_SIZE_L
 import krasa.editorGroups.settings.EditorGroupsSettings.Companion.MIN_GROUP_SIZE_LIMIT
 import krasa.editorGroups.settings.EditorGroupsSettings.Companion.MIN_TAB_SIZE_LIMIT
 import krasa.editorGroups.support.bind
+import krasa.editorGroups.tabs.TabGroupStyle
+import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import javax.swing.SwingConstants
 
 internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
@@ -32,6 +34,7 @@ internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
 
   private fun initComponents() {
     lateinit var isEnabled: Cell<JBCheckBox>
+    lateinit var autoGroupCheckbox: Cell<JBCheckBox>
     lateinit var behaviorGroup: CollapsibleRow
     lateinit var presentationGroup: CollapsibleRow
     lateinit var performanceGroup: CollapsibleRow
@@ -144,6 +147,27 @@ internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
           checkBox(message("EditorGroupsSettings.isRoundedTabsCheckbox.text"))
             .bindSelected(settingsClone::isRoundedTabs)
             .comment(message("EditorGroupsSettings.isRoundedTabsCheckbox.toolTipText"))
+        }
+
+        separator()
+
+        row {
+          autoGroupCheckbox = checkBox(message("EditorGroupsSettings.isAutoGroupTabsCheckbox.text"))
+            .bindSelected(settingsClone::isAutoGroupTabs)
+            .comment(message("EditorGroupsSettings.isAutoGroupTabsCheckbox.toolTipText"))
+        }
+
+        // Style of the Tab Group decoration
+        row(message("EditorGroupsSettings.tabGroupStyle.text")) {
+          comboBox(
+            TabGroupStyle.entries,
+            textListCellRenderer { it?.let { style -> message(style.displayKey) } }
+          )
+            .bindItem(
+              { TabGroupStyle.fromName(settingsClone.tabGroupStyle) },
+              { settingsClone.tabGroupStyle = (it ?: TabGroupStyle.PILL).name }
+            )
+            .enabledIf(autoGroupCheckbox.selected)
         }
 
         separator()
