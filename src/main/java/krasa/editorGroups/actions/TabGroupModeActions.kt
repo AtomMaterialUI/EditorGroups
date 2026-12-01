@@ -3,8 +3,8 @@ package krasa.editorGroups.actions
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.ToggleAction
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.ui.tabs.JBTabsEx
+import krasa.editorGroups.support.EditorWindows
 import krasa.editorGroups.tabs.TabGroupDecorator
 import krasa.editorGroups.tabs.TabGroupMode
 
@@ -32,8 +32,7 @@ abstract class TabGroupModeAction(private val mode: TabGroupMode) : ToggleAction
     TabGroupDecorator.getInstance(project).setMode(tabs, mode)
   }
 
-  private fun getTabs(e: AnActionEvent): JBTabsEx? =
-    e.project?.let { FileEditorManagerEx.getInstanceEx(it).currentWindow?.tabbedPane?.tabs as? JBTabsEx }
+  private fun getTabs(e: AnActionEvent): JBTabsEx? = EditorWindows.findTabs(e)
 }
 
 class TabGroupModeParentFolderAction : TabGroupModeAction(TabGroupMode.PARENT_FOLDER)

@@ -2,7 +2,6 @@ package krasa.editorGroups.actions
 
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.text.NaturalComparator
 import com.intellij.openapi.vfs.VirtualFile
@@ -11,6 +10,7 @@ import com.intellij.ui.tabs.TabInfo
 import krasa.editorGroups.messages.EditorGroupsBundle.message
 import krasa.editorGroups.services.ExternalGroupProvider
 import krasa.editorGroups.services.TabGroupColors
+import krasa.editorGroups.support.EditorWindows
 import krasa.editorGroups.support.getNameWithoutTypeAndExt
 import krasa.editorGroups.tabs.TabGroupDecorator
 
@@ -69,8 +69,7 @@ abstract class ReorderTabsAction(
     TabGroupDecorator.getInstance(project).apply(tabs, groupKeys)
   }
 
-  private fun getWindow(e: AnActionEvent) =
-    e.project?.let { FileEditorManagerEx.getInstanceEx(it).currentWindow }
+  private fun getWindow(e: AnActionEvent) = EditorWindows.find(e)
 }
 
 class ReorderTabsByParentFolderAction : ReorderTabsAction(
