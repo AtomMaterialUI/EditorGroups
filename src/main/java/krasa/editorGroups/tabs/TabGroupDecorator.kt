@@ -2,10 +2,10 @@ package krasa.editorGroups.tabs
 
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.openapi.fileEditor.ex.FileEditorManagerEx
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -56,10 +56,10 @@ class TabGroupDecorator(private val project: Project) : Disposable {
 
         when {
           // Auto grouping was switched off: remove the automatic decorations
-          !enabled && auto[tabs] == true -> clear(tabs)
+          !enabled && auto[tabs] == true                           -> clear(tabs)
           // Auto grouping was switched on: group the tabs now
           enabled && auto[tabs] != true && groupKeys[tabs] == null -> autoGroup(tabs, sort = true)
-          else -> reapply(tabs)
+          else                                                     -> reapply(tabs)
         }
       }
     }, project.disposed)
@@ -132,7 +132,6 @@ class TabGroupDecorator(private val project: Project) : Disposable {
     return keyOf.filterValues { (sizes[it] ?: 0) >= 2 }
   }
 
-  /** Maps the path of each open file to a key for the non-folder modes; keys shared by fewer than two tabs are dropped. */
   private fun getModeKeys(tabs: JBTabsEx, mode: TabGroupMode): Map<String, String> {
     val keyOf = HashMap<String, String>()
     tabs.tabs.mapNotNull { it.`object` as? VirtualFile }.forEach { file ->
@@ -170,7 +169,6 @@ class TabGroupDecorator(private val project: Project) : Disposable {
     }
   }
 
-  /** Bookmark group last displayed for the file, else the first one containing it. */
   private fun getBookmarkKey(file: VirtualFile): String? {
     val displayed = LastGroupCache.getInstance(project)
       .getLastEditorGroup(file, file.path, includeAutoGroups = false, includeFavorites = true, stub = false)
@@ -265,7 +263,12 @@ class TabGroupDecorator(private val project: Project) : Disposable {
 
         label.border = when {
           key == null || color == null || position == null -> originalBorder
-          else                                             -> TabGroupBorder(originalBorder, color, position, style)
+          else                                             -> TabGroupBorder(
+            original = originalBorder,
+            color = color,
+            position = position,
+            style = style
+          )
         }
         label.repaint()
       }

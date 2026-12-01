@@ -9,7 +9,6 @@ import com.intellij.ui.tabs.JBTabsEx
 import krasa.editorGroups.settings.EditorGroupsSettings
 import krasa.editorGroups.tabs.TabGroupDecorator
 
-/** Automatically groups open tabs by parent folder whenever a tab is opened or closed. */
 class TabGroupAutoListener : FileEditorManagerListener {
   override fun fileOpened(source: FileEditorManager, file: VirtualFile) = update(source, sort = true)
 
@@ -19,9 +18,7 @@ class TabGroupAutoListener : FileEditorManagerListener {
     val project = source.project
 
     // Do nothing when auto-reorder and colorize is disabled in the settings
-    if (!EditorGroupsSettings.instance.isAutoGroupTabs) {
-      return
-    }
+    if (!EditorGroupsSettings.instance.isAutoGroupTabs) return
 
     ApplicationManager.getApplication().invokeLater({
       val decorator = TabGroupDecorator.getInstance(project)

@@ -161,7 +161,7 @@ internal class EditorSettingsConfigurable : BoundSearchableConfigurable(
         row(message("EditorGroupsSettings.tabGroupStyle.text")) {
           comboBox(
             TabGroupStyle.entries,
-            textListCellRenderer { it?.let { style -> message(style.displayKey) } }
+            textListCellRenderer { it?.displayName }
           )
             .bindItem(
               { TabGroupStyle.fromName(settingsClone.tabGroupStyle) },
