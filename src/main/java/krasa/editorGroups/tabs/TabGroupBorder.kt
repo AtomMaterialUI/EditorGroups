@@ -1,25 +1,23 @@
 package krasa.editorGroups.tabs
 
 import com.intellij.util.ui.JBUI
-import java.awt.BasicStroke
-import java.awt.Color
-import java.awt.Component
-import java.awt.Graphics
-import java.awt.Graphics2D
-import java.awt.Insets
-import java.awt.RenderingHints
+import java.awt.*
 import java.awt.geom.RoundRectangle2D
 import javax.swing.border.Border
 
-/** Position of a tab inside its Tab Group, used to draw the rounded caps of the bubble. */
+/**
+ * Position of a tab inside its Tab Group, used to draw the rounded caps of
+ * the bubble.
+ */
 enum class TabGroupPosition { START, MIDDLE, END }
 
 /**
- * Paints a translucent rounded "bubble" behind the tabs of a Tab Group. Each
- * tab paints its slice of one pill that spans the whole group: rounded caps
- * on the first and last tab, open ends between neighbouring tabs. The fill is
- * translucent, so the tab background (e.g. File Colors) stays visible.
- * Insets and the rest of the painting are delegated to [original].
+ * Paints a translucent rounded "bubble" behind the tabs of a Tab Group.
+ * Each tab paints its slice of one pill that spans the whole group:
+ * rounded caps on the first and last tab, open ends between neighbouring
+ * tabs. The fill is translucent, so the tab background (e.g. File Colors)
+ * stays visible. Insets and the rest of the painting are delegated to
+ * [original].
  */
 class TabGroupBorder(
   val original: Border?,
@@ -42,10 +40,21 @@ class TabGroupBorder(
 
       // The pill is laid out in this tab's coordinates and extended past the
       // edges that continue into a neighbour; the graphics clip trims it.
-      val left = if (position == TabGroupPosition.START) gap else -w
-      val right = if (position == TabGroupPosition.END) w - gap else 2 * w
+      val left = when (position) {
+        TabGroupPosition.START -> gap
+        else                   -> -w
+      }
+      val right = when (position) {
+        TabGroupPosition.END -> w - gap
+        else                 -> 2 * w
+      }
       val shape = RoundRectangle2D.Double(
-        left + 0.5, inset + 0.5, right - left - 1.0, bubbleHeight - 1.0, bubbleHeight, bubbleHeight
+        left + 0.5,
+        inset + 0.5,
+        right - left - 1.0,
+        bubbleHeight - 1.0,
+        bubbleHeight,
+        bubbleHeight
       )
 
       g2.color = withAlpha(color, FILL_ALPHA)
